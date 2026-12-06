@@ -448,7 +448,12 @@ function vRezept(id){
       <div class="nav"><button class="icon-btn" onclick="history.length>1?history.back():go('#/entdecken')">‹</button>
       <div class="row"><button class="icon-btn" onclick="go('#/bearbeiten/${id}')" title="Bearbeiten">✏️</button><button class="icon-btn" onclick="fav('${id}')">${r.favorit?"❤️":"🤍"}</button></div></div></div>
     <div class="sheetTop">
-    ${r.fotos&&r.fotos.length>1? `<div class="thumbs">${r.fotos.map((x,i)=>`<img src="${esc(x.url)}" class="${i===fi?"on":""}" onclick="S.foto['${id}']=${i};render()" alt="">`).join("")}</div>`:""}
+    ${r.fotos&&r.fotos.length? `<div class="row" style="align-items:center;gap:10px;margin-bottom:6px">
+      ${r.fotos.length>1? `<div class="thumbs" style="margin:0;flex:1;min-width:0">${r.fotos.map((x,i)=>`<div style="position:relative;flex:none"><img src="${esc(x.url)}" class="${i===fi?"on":""}" onclick="S.foto['${id}']=${i};render()" alt="">${i===0?'<span style="position:absolute;left:4px;top:3px;font-size:13px">⭐</span>':""}</div>`).join("")}</div>` : `<span class="muted small" style="flex:1">1 Foto</span>`}
+      <div class="row" style="flex:none;gap:6px">
+        ${fi>0? `<button class="icon-btn" title="Als Titelbild" onclick="fotoTitel('${id}')">⭐</button>` : (r.fotos.length>1? `<span class="badge" title="Titelbild">⭐ Titelbild</span>`:"")}
+        <button class="icon-btn" title="Foto löschen" onclick="fotoLoeschen('${id}')">🗑</button>
+      </div></div>`:""}
     <h1 style="margin-top:4px">${esc(r.name)}</h1>
     <div class="row wrap" style="gap:6px;margin-bottom:6px">${diffBadge(r)}${r.mealprep?'<span class="badge">🥡 Mealprep</span>':""}<span class="muted small">${esc(r.kategorie)}${r.zeit? " · "+fmtZeit(r.zeit):""}${r.zuletzt? " · zuletzt "+new Date(r.zuletzt).toLocaleDateString("de-DE"):""}</span></div>
     <div class="row" style="margin:14px 0 6px">
@@ -477,6 +482,14 @@ function planen(id, slot){
   if(!slot) fields["Geplante Portionen"] = null;
   speichern([{id, fields}]); if(slot) toast("Eingeplant: "+slot);
 }
+async function fotoSpeichern(id, neu, meldung){
+  const r=byId(id); const alt=r.fotos;
+  r.fotos=neu; S.foto[id]=0; store.set("rezepte", S.rezepte); render();
+  try { await api("speichern", { records:[{ id, fields:{ "Foto": neu.map(f=>f.id) } }] }); toast(meldung); }
+  catch(e){ r.fotos=alt; store.set("rezepte", S.rezepte); render(); toast("Nicht gespeichert: "+e.message, 4500); }
+}
+function fotoTitel(id){ const r=byId(id); const i=S.foto[id]||0; if(!i) return; const f=r.fotos[i]; fotoSpeichern(id, [f, ...r.fotos.filter((_,k)=>k!==i)], "⭐ Titelbild gesetzt"); }
+function fotoLoeschen(id){ const r=byId(id); const i=S.foto[id]||0; if(!r.fotos[i]) return; if(!confirm("Dieses Foto wirklich löschen?")) return; fotoSpeichern(id, r.fotos.filter((_,k)=>k!==i), "Foto gelöscht"); }
 async function fotoHoch(id, input){
   const file = input.files && input.files[0]; if(!file) return;
   toast("Foto wird hochgeladen …", 6000);
