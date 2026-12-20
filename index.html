@@ -358,11 +358,14 @@ function vEntdecken(){
     <input class="search" placeholder="Suchen: Name, Zutat oder Kategorie …" value="${esc(S.q)}" oninput="S.q=this.value;upd()" id="q">
     <div class="sect-h"><span>Kategorien</span>${S.kat?`<button class="btn ghost small" style="padding:4px 0" onclick="katWahl('')">Alle zeigen</button>`:""}</div>
     <div class="kats" id="kats">${katKacheln()}</div>
-    <div class="chips" style="margin-top:4px">${ch("mealprep","🥡 Mealprep")}${ch("fav","❤️ Favoriten")}${ch("schnell","≤ 30 Min.")}${ch("einfach","einfach")}${ch("haupt","Hauptgerichte")}${ch("foto","📷 mit Foto")}</div>
+    <div class="chips" style="margin-top:4px">${FILTER.slice().sort((x,y)=>(!!f[y[0]])-(!!f[x[0]])).map(([k,l])=>ch(k,l)).join("")}</div>
     <button class="surprise" style="margin:6px 0 14px;padding:12px 14px" onclick="zfStart()"><div class="big" style="width:44px;height:44px;font-size:26px">🎲</div><div><b>Überrasch mich</b><span>Art des Gerichts & Wunschzutaten wählen</span></div></button>
     <div class="row" style="margin:0 0 8px;min-height:32px" id="zaehler">${zaehlerHtml(liste)}</div>
     <div id="liste">${listeHtml(liste)}</div>`;
 }
+const FILTER = [["mealprep","🥡 Mealprep"],["fav","❤️ Favoriten"],["schnell","≤ 30 Min."],["einfach","einfach"],["foto","📷 mit Foto"]];
+if(S.filter && S.filter.haupt){ delete S.filter.haupt; store.set("filter", S.filter); }
+function filterText(){ const n={mealprep:"Mealprep",fav:"Favoriten",schnell:"≤ 30 Min.",einfach:"einfach",foto:"mit Foto"}; return FILTER.filter(([k])=>S.filter[k]).map(([k])=>n[k]).join(", "); }
 function katZahl(){ const q=S.q.trim(), k=S.kat; S.kat=""; const l=gefiltert(); S.kat=k; const n={}; l.forEach(r=>n[r.kategorie]=(n[r.kategorie]||0)+1); return {n, gesamt:l.length}; }
 function katKacheln(){
   const {n, gesamt} = katZahl();
@@ -371,7 +374,7 @@ function katKacheln(){
   return kachel("", "✨", "Alle", gesamt, "background:color-mix(in srgb,var(--accent) 16%,var(--card))") + kats.map(k=>kachel(k, EMOJI[k]||"🍴", katLabel(k), n[k]||0, tintBg(k))).join("");
 }
 function katWahl(k){ S.kat = (S.kat===k? "" : k); render(); }
-function zaehlerHtml(liste){ return `<span class="muted small" style="font-weight:600">${liste.length} Rezepte${S.kat? " in "+esc(katLabel(S.kat)):""}</span><span class="spacer"></span>${filterAktiv()? `<button class="btn ghost small" style="padding:6px 4px" onclick="filterReset()">✕ Alle Filter löschen</button>` : ""}`; }
+function zaehlerHtml(liste){ const ft=filterText(); return `<span class="muted small" style="font-weight:600">${liste.length} Rezepte${S.kat? " in "+esc(katLabel(S.kat)):""}${ft? " · Filter: "+esc(ft):""}</span><span class="spacer"></span>${filterAktiv()? `<button class="btn ghost small" style="padding:6px 4px" onclick="filterReset()">✕ Alle Filter löschen</button>` : ""}`; }
 function listeHtml(liste){
   if(!liste.length) return `<div class="empty">${S.rezepte.length? "Nichts gefunden." : (S.fehler? esc(S.fehler) : "Lade Rezepte …")}</div>`;
   if(S.kat) return `<div class="grid">${liste.map(karte).join("")}${neuKarte()}</div>`;
@@ -709,7 +712,7 @@ function vPlan(){
       <div style="flex:1;min-width:0" onclick="go('#/rezept/${r.id}')"><div class="t">${esc(r.name)}</div><div class="muted small">${[fmtZeit(r.zeit), r.schwierigkeit].filter(Boolean).join(" · ")}</div></div>
       <div style="text-align:center"><div class="stepper"><button onclick="pport('${r.id}',-1)">−</button><span>${r.geplantPortionen||r.portionen||2}</span><button onclick="pport('${r.id}',1)">+</button></div><div class="muted small">Port.</div></div>
       <button class="icon-btn" onclick="planen('${r.id}',null)">✕</button></div>`).join("") || `<div class="muted small" style="padding:6px 2px">Noch nichts geplant.</div>`}
-    <button class="btn ghost" onclick="S.filter={${k==="Mealprep Montag"?"mealprep:true":"haupt:true"}};S.kat='';store.set('filter',S.filter);go('#/entdecken')">＋ Rezept aussuchen</button></div>`; }).join("")}
+    <button class="btn ghost" onclick="S.filter={${k==="Mealprep Montag"?"mealprep:true":""}};S.kat='';store.set('filter',S.filter);go('#/entdecken')">＋ Rezept aussuchen</button></div>`; }).join("")}
   ${geplant.length? `<button class="btn primary block" style="margin-top:22px" onclick="go('#/einkauf')">🛒 Einkaufsliste ansehen</button>`:""}`;
 }
 function pport(id,d){ const r=byId(id); speichern([{id, fields:{"Geplante Portionen": Math.max(1,(r.geplantPortionen||r.portionen||2)+d)}}]); }
