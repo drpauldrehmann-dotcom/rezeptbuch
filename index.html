@@ -153,6 +153,21 @@ textarea.field{min-height:160px;line-height:1.5;resize:vertical}
 .flabel{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:16px 2px 6px;text-transform:uppercase;letter-spacing:.05em}
 .hint{font-size:12.5px;color:var(--muted);margin:6px 2px 0}
 .editbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;margin:calc(-14px - var(--safe-t)) -18px 8px;padding:calc(var(--safe-t) + 10px) 18px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.sect-h{display:flex;align-items:center;justify-content:space-between;margin:16px 0 8px;font-size:13px;font-weight:750;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.kats{display:flex;gap:10px;overflow-x:auto;margin:0 -18px;padding:2px 18px 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+.kats::-webkit-scrollbar{display:none}
+.kat{flex:none;width:84px;border:0;background:var(--card);border-radius:18px;padding:8px 6px 9px;box-shadow:var(--shadow);display:flex;flex-direction:column;align-items:center;gap:4px;scroll-snap-align:start}
+.kat .ke{width:56px;height:56px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:30px}
+.kat .kl{font-size:12px;font-weight:650;line-height:1.15;text-align:center;min-height:28px;display:flex;align-items:center;letter-spacing:-.01em}
+.kat .kz{font-size:11px;color:var(--muted);font-weight:600}
+.kat.on{box-shadow:inset 0 0 0 2px var(--accent),var(--shadow)}
+.kat.on .kz{color:var(--accent)}
+.kat.leer{opacity:.4}
+.gruppe{margin-bottom:14px}
+.hrow{display:flex;gap:12px;overflow-x:auto;margin:0 -18px;padding:2px 18px 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+.hrow::-webkit-scrollbar{display:none}
+.hrow .card{flex:none;width:150px;scroll-snap-align:start}
+.grp-h{display:flex;width:100%;justify-content:space-between;align-items:center;border:0;background:none;padding:6px 2px 10px;font-size:19px;font-weight:750;letter-spacing:-.02em;color:var(--ink)}
 .hello{color:var(--muted);font-weight:600;font-size:15px;margin-top:4px}
 .surprise{display:flex;align-items:center;gap:14px;width:100%;border:0;border-radius:var(--r);padding:16px;margin:4px 0 18px;text-align:left;color:#fff;
   background:radial-gradient(120% 140% at 100% 0%,#5EEAD4 0%,transparent 55%),linear-gradient(135deg,#0F9D6E,#0B7A8C);box-shadow:0 10px 26px rgba(15,157,110,.28)}
@@ -168,8 +183,12 @@ textarea.field{min-height:160px;line-height:1.5;resize:vertical}
 "use strict";
 const API = "https://n8n-assistent.srv1839791.hstgr.cloud/webhook/rezeptbuch-4bc2aa85-06df-4384-a522-007597e6dcd6";
 const HAUPT = ["Teig/Wraps","Quinoa, Bulgur & Co","Kartoffeln","Pasta","Asiatisch","Reis","Suppen/Eintopf","Salate","Testen!!","Grillen"];
-const EMOJI = {"Teig/Wraps":"🌯","Quinoa, Bulgur & Co":"🥣","Kartoffeln":"🥔","Pasta":"🍝","Asiatisch":"🥢","Reis":"🍛","Suppen/Eintopf":"🍲","Salate":"🥗","Testen!!":"🧪","Backen":"🧁","Snacks":"🍫","Breakfast":"🥞","Desserts":"🍮","Grillen":"🔥","Brötchen/Brot":"🥖","Ninja Creami":"🍨"};
-const TINT = {"Teig/Wraps":["#FFE8C7","#FFD6A5"],"Quinoa, Bulgur & Co":["#E9F7C8","#CDEB9E"],"Kartoffeln":["#FFF1C9","#FFE08A"],"Pasta":["#FFE1D6","#FFC4AE"],"Asiatisch":["#FFD9DE","#FFB3BE"],"Reis":["#FFF3CF","#FFE3A1"],"Suppen/Eintopf":["#FFE4CC","#FFCB9A"],"Salate":["#D9F7E6","#A8EBC6"],"Testen!!":["#E6E3FF","#C9C2FF"],"Backen":["#FFE0EE","#FFC2DD"],"Snacks":["#F1E6DC","#E2CDB8"],"Breakfast":["#FFF0D1","#FFDC94"],"Desserts":["#F3E1FF","#E0BFFF"],"Grillen":["#FFDCCF","#FFB59C"],"Brötchen/Brot":["#F8EAD6","#EFD3AC"],"Ninja Creami":["#D8F0FF","#AEDCFF"]};
+const KAT_ORDER = ["BLW","Teig/Wraps","Quinoa, Bulgur & Co","Kartoffeln","Pasta","Asiatisch","Reis","Suppen/Eintopf","Salate","Testen!!","Backen","Snacks","Breakfast","Desserts","Grillen","Brötchen/Brot","Ninja Creami","Plätzchen","Beilagen"];
+const KAT_LABEL = {"BLW":"Baby (BLW)"};
+function katLabel(k){ return KAT_LABEL[k] || k || "Ohne Kategorie"; }
+function katSort(a,b){ const ia=KAT_ORDER.indexOf(a), ib=KAT_ORDER.indexOf(b); return (ia<0?999:ia)-(ib<0?999:ib) || String(a).localeCompare(String(b),"de"); }
+const EMOJI = {"BLW":"👶","Plätzchen":"🍪","Beilagen":"🥕","Teig/Wraps":"🌯","Quinoa, Bulgur & Co":"🥣","Kartoffeln":"🥔","Pasta":"🍝","Asiatisch":"🥢","Reis":"🍛","Suppen/Eintopf":"🍲","Salate":"🥗","Testen!!":"🧪","Backen":"🧁","Snacks":"🍫","Breakfast":"🥞","Desserts":"🍮","Grillen":"🔥","Brötchen/Brot":"🥖","Ninja Creami":"🍨"};
+const TINT = {"BLW":["#FFE3EC","#FFC9DA"],"Plätzchen":["#FBE7D3","#F3CDA6"],"Beilagen":["#FFE6CC","#FFCC99"],"Teig/Wraps":["#FFE8C7","#FFD6A5"],"Quinoa, Bulgur & Co":["#E9F7C8","#CDEB9E"],"Kartoffeln":["#FFF1C9","#FFE08A"],"Pasta":["#FFE1D6","#FFC4AE"],"Asiatisch":["#FFD9DE","#FFB3BE"],"Reis":["#FFF3CF","#FFE3A1"],"Suppen/Eintopf":["#FFE4CC","#FFCB9A"],"Salate":["#D9F7E6","#A8EBC6"],"Testen!!":["#E6E3FF","#C9C2FF"],"Backen":["#FFE0EE","#FFC2DD"],"Snacks":["#F1E6DC","#E2CDB8"],"Breakfast":["#FFF0D1","#FFDC94"],"Desserts":["#F3E1FF","#E0BFFF"],"Grillen":["#FFDCCF","#FFB59C"],"Brötchen/Brot":["#F8EAD6","#EFD3AC"],"Ninja Creami":["#D8F0FF","#AEDCFF"]};
 function tintBg(k){ const t=TINT[k]||["#E8EEEB","#D5DFDA"]; return `background:linear-gradient(140deg,color-mix(in oklch,${t[0]} var(--tm),var(--card)),color-mix(in oklch,${t[1]} var(--tm),var(--card)))`; }
 const SLOTS = [["Samstag","Samstag","🍽️"],["Sonntag","Sonntag","🍽️"],["Mealprep Montag","Mealprep für Montag","🥡"]];
 
@@ -321,7 +340,7 @@ function gefiltert(){
     if(f.einfach && r.schwierigkeit!=="einfach") return false;
     if(f.haupt && !HAUPT.includes(r.kategorie)) return false;
     if(f.foto && !(r.fotos&&r.fotos.length)) return false;
-    if(q){ const hay=(r.name+" "+r.kategorie+" "+r.hauptzutaten.join(" ")+" "+r.zutaten.map(z=>z.z).join(" ")).toLowerCase(); if(!q.split(/\s+/).every(w=>hay.includes(w))) return false; }
+    if(q){ const hay=(r.name+" "+r.kategorie+" "+katLabel(r.kategorie)+" "+r.hauptzutaten.join(" ")+" "+r.zutaten.map(z=>z.z).join(" ")).toLowerCase(); if(!q.split(/\s+/).every(w=>hay.includes(w))) return false; }
     return true;
   });
 }
@@ -332,20 +351,35 @@ function karte(r){
     <div class="meta">${[fmtZeit(r.zeit), r.schwierigkeit, r.mealprep?"🥡":""].filter(Boolean).join(" · ")}</div></div></button>`;
 }
 function vEntdecken(){
-  const kats = [...new Set(S.rezepte.map(r=>r.kategorie))].sort((a,b)=>a.localeCompare(b,"de"));
   const liste = gefiltert(); const f=S.filter;
   const ch = (k,l) => `<button class="chip ${f[k]?"on":""}" onclick="tog('${k}')">${l}</button>`;
   const std=new Date().getHours(); const gruss = std<11? "Guten Morgen" : std<17? "Hallo" : "Guten Abend";
   return `<div class="row" style="align-items:flex-start"><div style="flex:1"><div class="hello">${gruss} 👋</div><h1 style="margin-top:2px;font-size:27px">Was kochen wir?</h1></div><div class="row"><button class="icon-btn" title="Neues Rezept" onclick="go('#/bearbeiten/neu')" style="color:var(--accent);font-size:24px;font-weight:600">＋</button><button class="icon-btn" title="Darstellung" onclick="themeSheet()">${themeIcon()}</button>${S.laden?'<span class="spin" style="margin:0 13px"></span>':`<button class="icon-btn" title="Aktualisieren" onclick="laden()">↻</button>`}</div></div>
-    <button class="surprise" onclick="zfStart()"><div class="big">🎲</div><div><b>Überrasch mich</b><span>Art des Gerichts & Wunschzutaten wählen</span></div></button>
-    <input class="search" placeholder="Suchen: Name oder Zutat …" value="${esc(S.q)}" oninput="S.q=this.value;upd()" id="q">
-    <div class="chips" style="margin-top:10px">${ch("haupt","Hauptgerichte")}${ch("mealprep","🥡 Mealprep")}${ch("fav","❤️ Favoriten")}${ch("schnell","≤ 30 Min.")}${ch("einfach","einfach")}${ch("foto","📷 mit Foto")}</div>
-    <div class="chips"><button class="chip ${!S.kat?"on":""}" onclick="S.kat='';render()">Alle</button>${kats.map(k=>`<button class="chip ${S.kat===k?"on":""}" onclick="S.kat=${esc(JSON.stringify(k))};render()">${EMOJI[k]||""} ${esc(k)}</button>`).join("")}</div>
-    <div class="row" style="margin:6px 0 12px;min-height:36px"><span class="muted small" style="font-weight:600">${liste.length} Rezepte</span><span class="spacer"></span>${filterAktiv()? `<button class="btn ghost small" style="padding:8px 4px" onclick="filterReset()">✕ Alle Filter löschen</button>` : ""}</div>
-    <div id="liste">${liste.length? `<div class="grid">${liste.map(karte).join("")}${neuKarte()}</div>` : `<div class="empty">${S.rezepte.length? "Nichts gefunden." : (S.fehler? esc(S.fehler) : "Lade Rezepte …")}</div>`}</div>`;
+    <input class="search" placeholder="Suchen: Name, Zutat oder Kategorie …" value="${esc(S.q)}" oninput="S.q=this.value;upd()" id="q">
+    <div class="sect-h"><span>Kategorien</span>${S.kat?`<button class="btn ghost small" style="padding:4px 0" onclick="katWahl('')">Alle zeigen</button>`:""}</div>
+    <div class="kats" id="kats">${katKacheln()}</div>
+    <div class="chips" style="margin-top:4px">${ch("mealprep","🥡 Mealprep")}${ch("fav","❤️ Favoriten")}${ch("schnell","≤ 30 Min.")}${ch("einfach","einfach")}${ch("haupt","Hauptgerichte")}${ch("foto","📷 mit Foto")}</div>
+    <button class="surprise" style="margin:6px 0 14px;padding:12px 14px" onclick="zfStart()"><div class="big" style="width:44px;height:44px;font-size:26px">🎲</div><div><b>Überrasch mich</b><span>Art des Gerichts & Wunschzutaten wählen</span></div></button>
+    <div class="row" style="margin:0 0 8px;min-height:32px" id="zaehler">${zaehlerHtml(liste)}</div>
+    <div id="liste">${listeHtml(liste)}</div>`;
+}
+function katZahl(){ const q=S.q.trim(), k=S.kat; S.kat=""; const l=gefiltert(); S.kat=k; const n={}; l.forEach(r=>n[r.kategorie]=(n[r.kategorie]||0)+1); return {n, gesamt:l.length}; }
+function katKacheln(){
+  const {n, gesamt} = katZahl();
+  const kats = [...new Set([...KAT_ORDER.filter(k=>S.rezepte.some(r=>r.kategorie===k)), ...S.rezepte.map(r=>r.kategorie)])].filter(Boolean).sort(katSort);
+  const kachel = (k, emoji, label, zahl, style) => `<button class="kat ${S.kat===k?"on":""} ${zahl?"":"leer"}" onclick="katWahl(${esc(JSON.stringify(k))})"><div class="ke" style="${style}">${emoji}</div><div class="kl">${esc(label)}</div><div class="kz">${zahl}</div></button>`;
+  return kachel("", "✨", "Alle", gesamt, "background:color-mix(in srgb,var(--accent) 16%,var(--card))") + kats.map(k=>kachel(k, EMOJI[k]||"🍴", katLabel(k), n[k]||0, tintBg(k))).join("");
+}
+function katWahl(k){ S.kat = (S.kat===k? "" : k); render(); }
+function zaehlerHtml(liste){ return `<span class="muted small" style="font-weight:600">${liste.length} Rezepte${S.kat? " in "+esc(katLabel(S.kat)):""}</span><span class="spacer"></span>${filterAktiv()? `<button class="btn ghost small" style="padding:6px 4px" onclick="filterReset()">✕ Alle Filter löschen</button>` : ""}`; }
+function listeHtml(liste){
+  if(!liste.length) return `<div class="empty">${S.rezepte.length? "Nichts gefunden." : (S.fehler? esc(S.fehler) : "Lade Rezepte …")}</div>`;
+  if(S.kat) return `<div class="grid">${liste.map(karte).join("")}${neuKarte()}</div>`;
+  const gruppen = {}; liste.forEach(r=>(gruppen[r.kategorie]=gruppen[r.kategorie]||[]).push(r));
+  return Object.keys(gruppen).sort(katSort).map(k=>`<div class="gruppe"><button class="grp-h" onclick="katWahl(${esc(JSON.stringify(k))})"><span>${EMOJI[k]||"🍴"} ${esc(katLabel(k))}</span><span class="muted small">Alle ${gruppen[k].length} ›</span></button><div class="hrow">${gruppen[k].map(karte).join("")}</div></div>`).join("") + `<div class="grid" style="margin-top:14px">${neuKarte()}</div>`;
 }
 function neuKarte(){ return `<button class="card" onclick="go('#/bearbeiten/neu')" style="align-items:center;justify-content:center;min-height:200px;box-shadow:inset 0 0 0 2px var(--line);background:transparent"><div style="font-size:40px;color:var(--accent)">＋</div><div style="font-weight:700;color:var(--accent)">Neues Rezept</div></button>`; }
-function upd(){ const l=gefiltert(); $("#liste").innerHTML = l.length? `<div class="grid">${l.map(karte).join("")}${neuKarte()}</div>` : `<div class="empty">Nichts gefunden.</div>`; }
+function upd(){ const l=gefiltert(); $("#liste").innerHTML = listeHtml(l); const z=$("#zaehler"); if(z) z.innerHTML=zaehlerHtml(l); const k=$("#kats"); if(k){ const x=k.scrollLeft; k.innerHTML=katKacheln(); k.scrollLeft=x; } }
 function filterAktiv(){ return !!(S.q.trim() || S.kat || Object.values(S.filter).some(Boolean)); }
 function filterReset(){ S.q=""; S.kat=""; S.filter={}; store.set("filter",{}); render(); }
 function tog(k){ S.filter[k]=!S.filter[k]; store.set("filter",S.filter); render(); }
@@ -353,9 +387,11 @@ function tog(k){ S.filter[k]=!S.filter[k]; store.set("filter",S.filter); render(
 const ARTEN = [
   ["haupt","🍽️","Hauptgericht", r=>HAUPT.includes(r.kategorie)],
   ["mealprep","🥡","Mealprep", r=>r.mealprep],
+  ["baby","👶","Baby (BLW)", r=>r.kategorie==="BLW"],
   ["fruehstueck","🥞","Frühstück", r=>r.kategorie==="Breakfast"],
   ["suess","🍫","Süßes & Snacks", r=>["Snacks","Desserts","Ninja Creami"].includes(r.kategorie)],
-  ["backen","🥖","Backen & Brot", r=>["Backen","Brötchen/Brot"].includes(r.kategorie)],
+  ["backen","🥖","Backen & Brot", r=>["Backen","Brötchen/Brot","Plätzchen"].includes(r.kategorie)],
+  ["beilagen","🥕","Beilagen", r=>r.kategorie==="Beilagen"],
   ["alles","✨","Egal", r=>true]
 ];
 S.zf = store.get("zf", { art:"haupt", zutaten:[], schnell:false, einfach:false });
@@ -399,7 +435,7 @@ function vZufall(){
     <button class="card" style="width:100%" onclick="go('#/rezept/${r.id}')">
       <div class="pic" style="${picStyle(r)};aspect-ratio:16/10;font-size:64px">${picEmoji(r)}${r.favorit?'<span class="fav">❤️</span>':""}</div>
       <div class="body"><div class="title" style="font-size:19px;-webkit-line-clamp:3">${esc(r.name)}</div>
-      <div class="meta" style="font-size:13px">${[esc(r.kategorie), fmtZeit(r.zeit), r.schwierigkeit, r.mealprep?"🥡 Mealprep":""].filter(Boolean).join(" · ")}</div>
+      <div class="meta" style="font-size:13px">${[esc(katLabel(r.kategorie)), fmtZeit(r.zeit), r.schwierigkeit, r.mealprep?"🥡 Mealprep":""].filter(Boolean).join(" · ")}</div>
       ${a.treffer.length? `<div style="margin-top:8px">${a.treffer.map(t=>`<span class="badge" style="margin-right:4px">✓ ${esc(t)}</span>`).join("")}</div>`:""}
       ${r.zuletzt? `<div class="meta">zuletzt gekocht ${new Date(r.zuletzt).toLocaleDateString("de-DE")}</div>`:""}</div></button>
     <button class="btn primary block" style="margin-top:12px" onclick="zfNext()">🎲 Nächster Vorschlag</button>
@@ -455,7 +491,7 @@ function vRezept(id){
         <button class="icon-btn" title="Foto löschen" onclick="fotoLoeschen('${id}')">🗑</button>
       </div></div>`:""}
     <h1 style="margin-top:4px">${esc(r.name)}</h1>
-    <div class="row wrap" style="gap:6px;margin-bottom:6px">${diffBadge(r)}${r.mealprep?'<span class="badge">🥡 Mealprep</span>':""}<span class="muted small">${esc(r.kategorie)}${r.zeit? " · "+fmtZeit(r.zeit):""}${r.zuletzt? " · zuletzt "+new Date(r.zuletzt).toLocaleDateString("de-DE"):""}</span></div>
+    <div class="row wrap" style="gap:6px;margin-bottom:6px">${diffBadge(r)}${r.mealprep?'<span class="badge">🥡 Mealprep</span>':""}<span class="muted small">${esc(katLabel(r.kategorie))}${r.zeit? " · "+fmtZeit(r.zeit):""}${r.zuletzt? " · zuletzt "+new Date(r.zuletzt).toLocaleDateString("de-DE"):""}</span></div>
     <div class="row" style="margin:14px 0 6px">
       <button class="btn primary" style="flex:1" ${r.schritte.length?"":"disabled"} onclick="go('#/kochen/${id}')">👩‍🍳 Kochen starten</button>
       <label class="btn" style="display:inline-flex;align-items:center;gap:6px">📷 Foto<input type="file" accept="image/*" hidden onchange="fotoHoch('${id}', this)"></label>
@@ -561,7 +597,7 @@ function vBearbeiten(id){
     S.edit = { id, name: r?r.name:"", kategorie: r?r.kategorie:"", zeit: r&&r.zeit||"", portionen: r&&r.portionen||2, schwierigkeit: r?r.schwierigkeit||"einfach":"einfach",
       mealprep: r?!!r.mealprep:false, zutaten: r? zutatenZuText(r.zutaten) : "", schritte: r? r.schritte.map(x=>x.t).join("\n") : "", haupt: r? r.hauptzutaten.join(", ") : "" };
   }
-  const e=S.edit; const kats=[...new Set(S.rezepte.map(x=>x.kategorie).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"de"));
+  const e=S.edit; const kats=[...new Set([...KAT_ORDER, ...S.rezepte.map(x=>x.kategorie).filter(Boolean)])].sort(katSort);
   const set = k => `oninput="S.edit.${k}=this.value"`;
   return `<div class="editbar"><button class="btn ghost" style="padding:8px 0" onclick="editAbbrechen()">Abbrechen</button><span class="spacer"></span><b>${neu?"Neues Rezept":"Bearbeiten"}</b><span class="spacer"></span><button class="btn primary" style="padding:9px 16px" id="saveBtn" onclick="editSpeichern()">Speichern</button></div>
   <label class="flabel">Name</label><input class="field" value="${esc(e.name)}" ${set("name")} placeholder="z. B. Linsen-Curry">
