@@ -480,7 +480,7 @@ function zutatenListe(r, faktor, checkbar=false){
 }
 function vRezept(id){
   const r = byId(id); if(!r) return `<div class="empty">Rezept nicht gefunden.<br><br><button class="btn" onclick="go('#/entdecken')">Zur Übersicht</button></div>`;
-  const basis = r.portionen||2; const p = S.portionen[id] || basis; const fak = p/basis;
+  const basis = r.portionen||2; const p = S.portionen[id] || r.geplantPortionen || basis; const fak = p/basis;
   const fi = S.foto[id]||0; const f = r.fotos&&r.fotos[fi];
   const hero = f? `background-image:url('${esc(f.voll||f.url)}')` : tintBg(r.kategorie);
   return `<div class="hero" style="${hero}">${f?"":(EMOJI[r.kategorie]||"🍴")}
@@ -512,7 +512,7 @@ function vRezept(id){
     <div style="height:20px"></div></div>`;
 }
 function linkify(s){ return s.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
-function port(id, d){ const r=byId(id); const b=r.portionen||2; S.portionen[id]=Math.max(1,(S.portionen[id]||b)+d); render(); }
+function port(id, d){ const r=byId(id); const b=r.portionen||2; S.portionen[id]=Math.max(1,(S.portionen[id]||r.geplantPortionen||b)+d); render(); }
 function fav(id){ const r=byId(id); speichern([{id, fields:{"Favorit": !r.favorit}}]); }
 function planen(id, slot){
   const r=byId(id);
@@ -709,11 +709,12 @@ function vPlan(){
   ${SLOTS.map(([k,l,ic])=>{ const items=geplant.filter(r=>r.geplant===k);
     return `<div class="slot"><div class="head"><h3>${ic} ${l}</h3><span class="spacer"></span><button class="btn" onclick="vorschlag('${k}')">🎲 Vorschlag</button></div>
     ${items.map(r=>`<div class="plan-item"><div class="pp" style="${picStyle(r)}" onclick="go('#/rezept/${r.id}')">${picEmoji(r)}</div>
-      <div style="flex:1;min-width:0" onclick="go('#/rezept/${r.id}')"><div class="t">${esc(r.name)}</div><div class="muted small">${[fmtZeit(r.zeit), r.schwierigkeit].filter(Boolean).join(" · ")}</div></div>
+      <div style="flex:1;min-width:0" onclick="go('#/rezept/${r.id}')"><div class="t">${esc(r.name)}</div><div class="muted small">${[fmtZeit(r.zeit), r.schwierigkeit].filter(Boolean).join(" · ")}</div><button class="btn ghost small" title="Zutaten in den Einkaufskorb" style="padding:4px 0;margin-top:2px;white-space:nowrap" onclick="event.stopPropagation();korbSheet('${r.id}')">${S.korb.some(k=>k.id===r.id)?"✓ im Korb":"🛒 In den Korb"}</button></div>
       <div style="text-align:center"><div class="stepper"><button onclick="pport('${r.id}',-1)">−</button><span>${r.geplantPortionen||r.portionen||2}</span><button onclick="pport('${r.id}',1)">+</button></div><div class="muted small">Port.</div></div>
       <button class="icon-btn" onclick="planen('${r.id}',null)">✕</button></div>`).join("") || `<div class="muted small" style="padding:6px 2px">Noch nichts geplant.</div>`}
     <button class="btn ghost" onclick="S.filter={${k==="Mealprep Montag"?"mealprep:true":""}};S.kat='';store.set('filter',S.filter);go('#/entdecken')">＋ Rezept aussuchen</button></div>`; }).join("")}
-  ${geplant.length? `<button class="btn primary block" style="margin-top:22px" onclick="go('#/einkauf')">🛒 Einkaufsliste ansehen</button>`:""}`;
+  ${geplant.length? `<p class="muted small" style="margin:18px 2px 0">„🛒 In den Korb“: auswählen, was noch fehlt – nur das kommt in den Einkaufskorb.</p>`:""}
+  ${S.korb.length? `<button class="btn primary block" style="margin-top:12px" onclick="go('#/einkauf')">🛒 Zum Einkaufskorb</button>`:""}`;
 }
 function pport(id,d){ const r=byId(id); speichern([{id, fields:{"Geplante Portionen": Math.max(1,(r.geplantPortionen||r.portionen||2)+d)}}]); }
 function planLeeren(){ if(!confirm("Wochenplan leeren?")) return; speichern(S.rezepte.filter(r=>r.geplant).map(r=>({id:r.id, fields:{"Geplant":null,"Geplante Portionen":null}}))); S.haken=new Set(); store.set("haken",[]); }
@@ -753,7 +754,7 @@ function kuehlTreffer(){
 
 // ---------- Einkaufskorb aus Rezept ----------
 function korbSheet(id){
-  const r=byId(id); const basis=r.portionen||2; const p=S.portionen[id]||basis; const fak=p/basis;
+  const r=byId(id); const basis=r.portionen||2; const p=S.portionen[id]||r.geplantPortionen||basis; const fak=p/basis;
   const items = r.zutaten.map((z,i)=>({ i, z:z.z, e:z.e||"", m: z.m==null? null : z.m*fak, n:z.n, g:z.g, v:!!z.v }));
   const da = new Set(items.filter(x=>x.v).map(x=>x.i));
   const d=document.createElement("div"); d.className="sheet"; d.onclick=e=>{ if(e.target===d) d.remove(); };
@@ -779,41 +780,11 @@ function korbSheet(id){
   };
   zeichne(); document.body.appendChild(d);
 }
-function planWeg(id){ const r=byId(id); if(!r || !confirm(`„${r.name}“ aus dem Wochenplan nehmen?`)) return; speichern([{id, fields:{"Geplant":null,"Geplante Portionen":null}}]); }
-function korbLeeren(){
-  const geplant = S.rezepte.filter(r=>r.geplant);
-  const leeren = (mitPlan) => {
-    S.korb=[]; store.set("korb",[]); S.extra=[]; store.set("extra",[]); S.haken=new Set(); store.set("haken",[]);
-    if(mitPlan && geplant.length) speichern(geplant.map(r=>({id:r.id, fields:{"Geplant":null,"Geplante Portionen":null}})));
-    render(); toast("🗑 Einkaufskorb geleert");
-  };
-  if(!geplant.length){ if(confirm("Einkaufskorb komplett leeren?")) leeren(false); return; }
-  const d=document.createElement("div"); d.className="sheet"; d.onclick=e=>{ if(e.target===d) d.remove(); };
-  d.innerHTML=`<div class="in"><h2 style="margin:4px 0 2px">Einkaufskorb leeren</h2>
-    <p class="muted small" style="margin:0 0 10px">Im Wochenplan stehen noch ${geplant.length} Rezept${geplant.length===1?"":"e"} (${esc(geplant.map(r=>r.name).join(", "))}). Deren Zutaten landen automatisch im Korb.</p>
-    <button class="btn primary block" data-a="alles">Alles leeren – auch den Wochenplan</button>
-    <button class="btn block" style="margin-top:8px" data-a="korb">Nur Korb leeren – Wochenplan bleibt</button>
-    <button class="btn ghost block" style="margin-top:8px" data-a="x">Abbrechen</button></div>`;
-  d.querySelector('[data-a="alles"]').onclick=()=>{ d.remove(); leeren(true); };
-  d.querySelector('[data-a="korb"]').onclick=()=>{ d.remove(); leeren(false); };
-  d.querySelector('[data-a="x"]').onclick=()=>d.remove();
-  document.body.appendChild(d);
-}
+function korbLeeren(){ if(!confirm("Einkaufskorb komplett leeren?")) return; S.korb=[]; store.set("korb",[]); S.extra=[]; store.set("extra",[]); S.haken=new Set(); store.set("haken",[]); render(); toast("🗑 Einkaufskorb geleert"); }
 function korbWeg(id){ S.korb=S.korb.filter(k=>k.id!==id); store.set("korb",S.korb); render(); }
 // ---------- Einkauf ----------
 function einkaufListe(){
   const map = new Map();
-  for(const r of S.rezepte.filter(x=>x.geplant)){
-    const fak = (r.geplantPortionen||r.portionen||2)/(r.portionen||2);
-    for(const z of r.zutaten){
-      if(z.v && !S.zeigeVorrat) continue;
-      const name = z.z.trim(); const e = z.e||"";
-      const key = (name.toLowerCase()+"|"+e);
-      const x = map.get(key) || { key, name, e, m:0, unbestimmt:false, quellen:new Set(), vorrat:!!z.v };
-      if(z.m==null) x.unbestimmt=true; else x.m += z.m*fak;
-      x.quellen.add(r.name); map.set(key, x);
-    }
-  }
   for(const k of S.korb){
     for(const z of k.zutaten){
       const name = z.z.trim(); const e = z.e||""; const key = (name.toLowerCase()+"|"+e);
@@ -829,11 +800,10 @@ const FEIN=["g","ml","EL","TL","kg","l","Prise","Prisen"];
 function artikelText(x){ const m = x.m && !FEIN.includes(x.e)? Math.ceil(x.m-0.05) : x.m; const a = m? fmtAmt(m, x.e) : ""; return x.name + (a? " – "+a : "") + (x.m && x.unbestimmt? " + etwas" : ""); }
 function vEinkauf(){
   const l = einkaufListe(); const offen = l.filter(x=>!S.haken.has(x.key));
-  const geplant = S.rezepte.filter(r=>r.geplant);
-  const quellen = [geplant.length? `${geplant.length} geplanten Rezept${geplant.length===1?"":"en"}` : "", S.korb.length? `${S.korb.length} Rezept${S.korb.length===1?"":"en"} im Korb` : ""].filter(Boolean).join(" und ");
+  const quellen = S.korb.length? `${S.korb.length} Rezept${S.korb.length===1?"":"en"}` : (S.extra.length? "eigenen Artikeln" : "");
   return `<div class="row"><h1 style="flex:1">Einkaufskorb</h1>${l.length?`<button class="btn ghost" onclick="korbLeeren()">🗑 Leeren</button>`:""}</div>
-  ${quellen? `<p class="muted" style="margin-top:-4px">Aus ${quellen}. Hake ab, was schon da ist – der Rest geht an Microsoft To Do.</p>` : `<div class="empty">Der Korb ist leer.<br>Plane Gerichte im Wochenplan oder tippe in einem Rezept auf „Zutaten in den Einkaufskorb“.<br><br><button class="btn" onclick="go('#/plan')">Zum Wochenplan</button></div>`}
-  ${(S.korb.length||geplant.length)? `<div class="row wrap" style="margin:4px 0 6px">${geplant.map(r=>`<button class="chip" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="planWeg('${r.id}')">📅 ${esc(r.name)} · ${esc(r.geplant)} ✕</button>`).join("")}${S.korb.map(k=>`<button class="chip" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="korbWeg('${k.id}')">🛒 ${esc(k.name)} · ${k.portionen} P. ✕</button>`).join("")}</div><p class="muted small" style="margin:0 0 4px">✕ nimmt ein Rezept samt Zutaten aus dem Korb (📅 = aus dem Wochenplan).</p>`:""}
+  ${quellen? `<p class="muted" style="margin-top:-4px">Aus ${quellen}. Hake ab, was schon da ist – der Rest geht an Microsoft To Do.</p>` : `<div class="empty">Der Korb ist leer.<br>Tippe in einem Rezept (oder im Wochenplan auf 🛒) auf „Zutaten in den Einkaufskorb“.<br><br><button class="btn" onclick="go('#/plan')">Zum Wochenplan</button></div>`}
+  ${S.korb.length? `<div class="row wrap" style="margin:4px 0 6px">${S.korb.map(k=>`<button class="chip" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="korbWeg('${k.id}')">🛒 ${esc(k.name)} · ${k.portionen} P. ✕</button>`).join("")}</div><p class="muted small" style="margin:0 0 4px">✕ nimmt ein Rezept samt Zutaten aus dem Korb.</p>`:""}
   <div class="row" style="margin:8px 0"><input class="search" id="extraIn" placeholder="Etwas ergänzen, z. B. Hafermilch" onkeydown="if(event.key==='Enter')extraAdd()"><button class="btn" onclick="extraAdd()">＋</button></div>
   <label class="row small muted" style="margin:6px 0 4px"><input type="checkbox" ${S.zeigeVorrat?"checked":""} onchange="S.zeigeVorrat=this.checked;render()"> Vorratszutaten anzeigen (Salz, Öl, Gewürze …)</label>
   <div class="panel" style="margin-top:8px">${l.length? l.map(x=>`<label class="check ${S.haken.has(x.key)?"done":""}"><input type="checkbox" ${S.haken.has(x.key)?"checked":""} onchange="hTog(${esc(JSON.stringify(x.key))})"><div style="flex:1"><div class="lbl">${esc(artikelText(x))}${x.vorrat?' <span class="badge amber">Vorrat</span>':""}</div><div class="src">${esc([...x.quellen].join(", "))}</div></div>${x.extra?`<button class="icon-btn" style="width:32px;height:32px" onclick="event.preventDefault();extraWeg(${esc(JSON.stringify(x.name))})">✕</button>`:""}</label>`).join("") : `<div class="muted">Leer.</div>`}</div>
