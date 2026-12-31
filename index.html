@@ -779,6 +779,26 @@ function korbSheet(id){
   };
   zeichne(); document.body.appendChild(d);
 }
+function planWeg(id){ const r=byId(id); if(!r || !confirm(`„${r.name}“ aus dem Wochenplan nehmen?`)) return; speichern([{id, fields:{"Geplant":null,"Geplante Portionen":null}}]); }
+function korbLeeren(){
+  const geplant = S.rezepte.filter(r=>r.geplant);
+  const leeren = (mitPlan) => {
+    S.korb=[]; store.set("korb",[]); S.extra=[]; store.set("extra",[]); S.haken=new Set(); store.set("haken",[]);
+    if(mitPlan && geplant.length) speichern(geplant.map(r=>({id:r.id, fields:{"Geplant":null,"Geplante Portionen":null}})));
+    render(); toast("🗑 Einkaufskorb geleert");
+  };
+  if(!geplant.length){ if(confirm("Einkaufskorb komplett leeren?")) leeren(false); return; }
+  const d=document.createElement("div"); d.className="sheet"; d.onclick=e=>{ if(e.target===d) d.remove(); };
+  d.innerHTML=`<div class="in"><h2 style="margin:4px 0 2px">Einkaufskorb leeren</h2>
+    <p class="muted small" style="margin:0 0 10px">Im Wochenplan stehen noch ${geplant.length} Rezept${geplant.length===1?"":"e"} (${esc(geplant.map(r=>r.name).join(", "))}). Deren Zutaten landen automatisch im Korb.</p>
+    <button class="btn primary block" data-a="alles">Alles leeren – auch den Wochenplan</button>
+    <button class="btn block" style="margin-top:8px" data-a="korb">Nur Korb leeren – Wochenplan bleibt</button>
+    <button class="btn ghost block" style="margin-top:8px" data-a="x">Abbrechen</button></div>`;
+  d.querySelector('[data-a="alles"]').onclick=()=>{ d.remove(); leeren(true); };
+  d.querySelector('[data-a="korb"]').onclick=()=>{ d.remove(); leeren(false); };
+  d.querySelector('[data-a="x"]').onclick=()=>d.remove();
+  document.body.appendChild(d);
+}
 function korbWeg(id){ S.korb=S.korb.filter(k=>k.id!==id); store.set("korb",S.korb); render(); }
 // ---------- Einkauf ----------
 function einkaufListe(){
@@ -811,9 +831,9 @@ function vEinkauf(){
   const l = einkaufListe(); const offen = l.filter(x=>!S.haken.has(x.key));
   const geplant = S.rezepte.filter(r=>r.geplant);
   const quellen = [geplant.length? `${geplant.length} geplanten Rezept${geplant.length===1?"":"en"}` : "", S.korb.length? `${S.korb.length} Rezept${S.korb.length===1?"":"en"} im Korb` : ""].filter(Boolean).join(" und ");
-  return `<h1>Einkaufskorb</h1>
+  return `<div class="row"><h1 style="flex:1">Einkaufskorb</h1>${l.length?`<button class="btn ghost" onclick="korbLeeren()">🗑 Leeren</button>`:""}</div>
   ${quellen? `<p class="muted" style="margin-top:-4px">Aus ${quellen}. Hake ab, was schon da ist – der Rest geht an Microsoft To Do.</p>` : `<div class="empty">Der Korb ist leer.<br>Plane Gerichte im Wochenplan oder tippe in einem Rezept auf „Zutaten in den Einkaufskorb“.<br><br><button class="btn" onclick="go('#/plan')">Zum Wochenplan</button></div>`}
-  ${S.korb.length? `<div class="row wrap" style="margin:4px 0 6px">${S.korb.map(k=>`<button class="chip" onclick="korbWeg('${k.id}')">🛒 ${esc(k.name)} · ${k.portionen} P. ✕</button>`).join("")}</div>`:""}
+  ${(S.korb.length||geplant.length)? `<div class="row wrap" style="margin:4px 0 6px">${geplant.map(r=>`<button class="chip" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="planWeg('${r.id}')">📅 ${esc(r.name)} · ${esc(r.geplant)} ✕</button>`).join("")}${S.korb.map(k=>`<button class="chip" style="max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" onclick="korbWeg('${k.id}')">🛒 ${esc(k.name)} · ${k.portionen} P. ✕</button>`).join("")}</div><p class="muted small" style="margin:0 0 4px">✕ nimmt ein Rezept samt Zutaten aus dem Korb (📅 = aus dem Wochenplan).</p>`:""}
   <div class="row" style="margin:8px 0"><input class="search" id="extraIn" placeholder="Etwas ergänzen, z. B. Hafermilch" onkeydown="if(event.key==='Enter')extraAdd()"><button class="btn" onclick="extraAdd()">＋</button></div>
   <label class="row small muted" style="margin:6px 0 4px"><input type="checkbox" ${S.zeigeVorrat?"checked":""} onchange="S.zeigeVorrat=this.checked;render()"> Vorratszutaten anzeigen (Salz, Öl, Gewürze …)</label>
   <div class="panel" style="margin-top:8px">${l.length? l.map(x=>`<label class="check ${S.haken.has(x.key)?"done":""}"><input type="checkbox" ${S.haken.has(x.key)?"checked":""} onchange="hTog(${esc(JSON.stringify(x.key))})"><div style="flex:1"><div class="lbl">${esc(artikelText(x))}${x.vorrat?' <span class="badge amber">Vorrat</span>':""}</div><div class="src">${esc([...x.quellen].join(", "))}</div></div>${x.extra?`<button class="icon-btn" style="width:32px;height:32px" onclick="event.preventDefault();extraWeg(${esc(JSON.stringify(x.name))})">✕</button>`:""}</label>`).join("") : `<div class="muted">Leer.</div>`}</div>
