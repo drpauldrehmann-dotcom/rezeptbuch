@@ -22,6 +22,10 @@ Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bil
 - `schritte`: `[{t: Text, s?: Timer in Sekunden}]`
 - Kategorien und Reihenfolge: `KAT_ORDER` (= Abschnitte im Asana-Projekt „Rezepte“). `quelle` = „The Feel Good Cookbook“ für Rezepte aus den Feel-Good-Büchern.
 
+## Wochenplan
+- `geplant` ist ein Wochentag (`TAGE`, Montag bis Sonntag) ohne Datum. „Mealprep Montag“ gibt es nicht mehr, alte Einträge zählen als Montag (`planAngleichen`).
+- Startseite: Wischkarten (`wochenKarten`) von vor drei Tagen bis in drei Tagen, beim Öffnen steht heute in der Mitte.
+
 ## Design „Waldgrün“
 - Von Svenja ausgewählt (01.01.2027): warmes Weiß und Waldgrün, dunkel fast schwarzes Grün mit Salbei. Kein Türkis.
 - Farben nur über die CSS-Variablen in `:root` und `html.dark`. Jede Änderung in hell **und** dunkel prüfen.
