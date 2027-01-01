@@ -26,6 +26,10 @@ Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bil
 - `geplant` ist ein Wochentag (`TAGE`, Montag bis Sonntag) ohne Datum. „Mealprep Montag“ gibt es nicht mehr, alte Einträge zählen als Montag (`planAngleichen`).
 - Startseite: Wischkarten (`wochenKarten`) von vor drei Tagen bis in drei Tagen, beim Öffnen steht heute in der Mitte. Tage ohne Plan zeigen einen Vorschlag (`tagesVorschlag`): nur Hauptmahlzeiten (`istHauptmahlzeit`), fest je Datum, nichts davon wird gespeichert.
 
+## Entdecken (ersetzt seit 01.01.2027 den Kühlschrank)
+- Ansicht `#/swipe` (`vSwipe`): Karten wischen, links = weiter, rechts = `planSheet`. Zutatenfilter über `DA` (Name + Muster auf `hauptzutaten`), gewählt in `S.fridge`.
+- Was weggewischt wurde, merkt sich das Gerät nur für den Tag (`S.sw`), nichts davon geht an Airtable.
+
 ## Design „Waldgrün“
 - Von Svenja ausgewählt (01.01.2027): warmes Weiß und Waldgrün, dunkel fast schwarzes Grün mit Salbei. Kein Türkis.
 - Farben nur über die CSS-Variablen in `:root` und `html.dark`. Jede Änderung in hell **und** dunkel prüfen.
@@ -37,7 +41,7 @@ Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bil
 
 ## Arbeiten am Code
 - Vor jeder Änderung `git pull` – Paul und Svenja (bzw. ihre Claudes) arbeiten beide am Repo.
-- Kleine, gezielte Änderungen; bestehende Funktionen (Kategorien-Kacheln, Filter, Kochmodus, Wochenplan, Einkaufskorb, Fotos, Bearbeiten, Hell/Dunkel) nicht versehentlich entfernen.
+- Kleine, gezielte Änderungen; bestehende Funktionen (Kategorien-Kacheln, Filter, Kochmodus, Wochenplan, Entdecken, Einkaufskorb, Fotos, Bearbeiten, Hell/Dunkel) nicht versehentlich entfernen.
 - Vor dem Push testen: Syntax (`node -e` mit `new Function(...)` auf den letzten `<script>`-Block) und im Headless-Browser (Playwright) mit lokalem Server (`python3 -m http.server`). Die Schnittstelle ist aus einer Sandbox oft nicht erreichbar – dann `fetch` auf `API` mocken (z. B. `page.route`) mit Beispieldaten im obigen Format.
 - Handy zuerst: Layout auf 390 px Breite prüfen.
 - Commit-Nachricht auf Deutsch, kurz, was sich für die Nutzer ändert.
