@@ -24,7 +24,7 @@ Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bil
 
 ## Wochenplan
 - `geplant` ist ein Wochentag (`TAGE`, Montag bis Sonntag) ohne Datum. „Mealprep Montag“ gibt es nicht mehr, alte Einträge zählen als Montag (`planAngleichen`).
-- Startseite: Wischkarten (`wochenKarten`) von vor drei Tagen bis in drei Tagen, beim Öffnen steht heute in der Mitte.
+- Startseite: Wischkarten (`wochenKarten`) von vor drei Tagen bis in drei Tagen, beim Öffnen steht heute in der Mitte. Tage ohne Plan zeigen einen Vorschlag (`tagesVorschlag`): nur Hauptmahlzeiten (`istHauptmahlzeit`), fest je Datum, nichts davon wird gespeichert.
 
 ## Design „Waldgrün“
 - Von Svenja ausgewählt (01.01.2027): warmes Weiß und Waldgrün, dunkel fast schwarzes Grün mit Salbei. Kein Türkis.

@@ -222,7 +222,9 @@ a{color:var(--title)}
 .woche .next{flex:none;width:calc(100vw - 52px);max-width:440px;margin:0;scroll-snap-align:center}
 .next.leer{background:var(--soft);color:var(--ink)}
 .next.leer .wann{color:var(--muted)}
-.next.leer .rund{background:none;color:var(--muted);opacity:.55}
+.next.leer .rund:not(.foto){background:none;color:var(--muted);opacity:.55}
+.next .art{font-size:14px;font-weight:600;color:var(--hero-s);margin-top:5px}
+.next.leer .art{color:var(--muted)}
 .btn.planbtn{display:flex;align-items:center;justify-content:center;gap:9px;height:52px;font-size:16px}
 .btn.planbtn.an{background:var(--accent-soft);border-color:transparent;color:var(--title);justify-content:flex-start}
 .planbtn .aend{margin-left:auto;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
@@ -236,11 +238,11 @@ a{color:var(--title)}
 .tagwahl .hk{width:22px;color:var(--title);line-height:0}
 .slot{scroll-margin-top:calc(var(--safe-t) + 12px)}
 .slot.heute{border-color:var(--title)}
-.next{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;width:100%;height:190px;border:0;border-radius:26px;background:var(--hero);color:var(--hero-t);text-align:left;overflow:hidden;margin:16px 0 0;padding:20px}
+.next{position:relative;display:flex;flex-direction:column;justify-content:flex-start;align-items:flex-start;width:100%;height:236px;border:0;border-radius:26px;background:var(--hero);color:var(--hero-t);text-align:left;overflow:hidden;margin:16px 0 0;padding:20px}
 .next .wann{font-size:14px;color:var(--hero-s)}
 .next .was{font-family:var(--serif);font-size:26px;line-height:1.12;font-weight:500;margin-top:5px;max-width:57%;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .next .los{position:absolute;left:20px;bottom:18px;height:42px;padding:0 18px;border-radius:999px;background:var(--pill);color:var(--pill-t);font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
-.next .rund{position:absolute;right:-42px;top:3px;width:184px;height:184px;border-radius:50%;background:rgba(255,255,255,.1) center/cover;display:flex;align-items:center;justify-content:center;color:var(--hero-s);padding-right:24px}
+.next .rund{position:absolute;right:-42px;top:23px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.1) center/cover;display:flex;align-items:center;justify-content:center;color:var(--hero-s);padding-right:24px}
 .tabbar{left:0;right:0;bottom:0;border-radius:0;background:var(--card);backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-top:1px solid var(--line);padding:5px 8px calc(var(--safe-b) + 5px)}
 .tabbar button{font-size:12.5px;font-weight:500;border-radius:0}
 .tabbar button.on{background:none;color:var(--title);font-weight:700}
@@ -529,14 +531,32 @@ async function favKarte(id){
   catch(e){ const x=byId(id); if(x){ x.favorit=!neu; store.set("rezepte", S.rezepte); favZeigen(x); } toast("Nicht gespeichert: "+e.message, 4000); }
 }
 // Wischkarten oben: 3 Tage zurück bis 3 Tage voraus, heute steht in der Mitte. Ein Tag mit mehreren Gerichten hat mehrere Karten.
+// Ist für einen Tag nichts geplant, steht dort ein Vorschlag (immer eine Hauptmahlzeit).
+function istHauptmahlzeit(r){ // passende Kategorie, kochbar und sättigend genug: keine Dips, Dressings oder kleinen Beilagensalate
+  const n=naehrwerte(r); return HAUPT.includes(r.kategorie) && r.schritte.length>0 && !!n && n.kcal>=({"Suppen/Eintopf":250,"Salate":400}[r.kategorie]||300);
+}
+function zufallsWert(t){ let h=2166136261; for(let i=0;i<t.length;i++){ h^=t.charCodeAt(i); h=Math.imul(h,16777619); } h^=h>>>15; h=Math.imul(h,2246822507); h^=h>>>13; h=Math.imul(h,3266489909); h^=h>>>16; return ((h>>>0)+1)/4294967297; }
+// Hängt nur am Datum: bleibt also den ganzen Tag gleich und ist auf beiden Handys dasselbe Gericht. Favoriten und Rezepte mit Foto kommen öfter.
+function tagesVorschlag(datum, weg){
+  let best=null, wert=-1;
+  for(const r of S.rezepte){
+    if(r.geplant || weg.has(r.id) || tageSeit(r.zuletzt)<=14 || !istHauptmahlzeit(r)) continue;
+    const w=Math.pow(zufallsWert(datum+r.id), 1/((r.favorit?3:1)*(r.fotos&&r.fotos.length?2:1)));
+    if(w>wert){ wert=w; best=r; }
+  }
+  return best;
+}
 function wochenKarten(){
-  const h=TAGE.indexOf(tagHeute());
+  const h=TAGE.indexOf(tagHeute()), weg=new Set();
+  const karte=(r,d,tag,wann,vor)=>{ const f=r.fotos&&r.fotos[0];
+    return `<button class="next ${vor?"leer":""}" data-tag="${d}" data-k="${tag}${vor?"":r.id}" onclick="go('#/rezept/${r.id}')"><div class="wann">${wann}</div><div class="was">${esc(r.name)}</div><div class="art">${vor?"Vorschlag":"Geplant"}</div><span class="los">Zum Rezept ${sym("pfeil",18)}</span><div class="rund ${f?"foto":""}" ${f?`style="background-image:url('${esc(f.url)}')"`:""}>${f?"":sym(KAT_SYM[r.kategorie],76)}</div></button>`; };
   return `<div class="woche" id="woche" onscroll="wocheMerken()">${[-3,-2,-1,0,1,2,3].map(d=>{
     const tag=TAGE[(h+d+7)%7], wann=(d===0?"Heute, ":d===1?"Morgen, ":d===-1?"Gestern, ":"")+tag;
     const l=S.rezepte.filter(r=>r.geplant===tag);
-    if(!l.length) return `<button class="next leer" data-tag="${d}" data-k="${tag}" onclick="go('#/plan/${tag}')"><div class="wann">${wann}</div><div class="was">Noch nichts geplant</div><span class="los">Etwas planen ${sym("pfeil",18)}</span><div class="rund">${sym("kalender",70)}</div></button>`;
-    return l.map((r,i)=>{ const f=r.fotos&&r.fotos[0];
-      return `<button class="next" data-tag="${d}" data-k="${tag}${r.id}" onclick="go('#/rezept/${r.id}')"><div class="wann">${wann}${l.length>1?` (${i+1} von ${l.length})`:""}</div><div class="was">${esc(r.name)}</div><span class="los">Zum Rezept ${sym("pfeil",18)}</span><div class="rund" ${f?`style="background-image:url('${esc(f.url)}')"`:""}>${f?"":sym(KAT_SYM[r.kategorie],76)}</div></button>`; }).join("");
+    if(l.length) return l.map((r,i)=>karte(r,d,tag,wann+(l.length>1?` (${i+1} von ${l.length})`:""),false)).join("");
+    const dat=new Date(); dat.setDate(dat.getDate()+d); const v=tagesVorschlag(dat.getFullYear()+"-"+(dat.getMonth()+1)+"-"+dat.getDate()+"|", weg);
+    if(v){ weg.add(v.id); return karte(v,d,tag,wann,true); }
+    return `<button class="next leer" data-tag="${d}" data-k="${tag}" onclick="go('#/plan/${tag}')"><div class="wann">${wann}</div><div class="was">Noch nichts geplant</div><span class="los">Etwas planen ${sym("pfeil",18)}</span><div class="rund">${sym("kalender",70)}</div></button>`;
   }).join("")}</div>`;
 }
 function wocheMitte(){ const w=$("#woche"); if(!w||!w.clientWidth) return null; const m=w.scrollLeft+w.clientWidth/2; return [...w.children].reduce((a,b)=>Math.abs(b.offsetLeft+b.offsetWidth/2-m)<Math.abs(a.offsetLeft+a.offsetWidth/2-m)?b:a); }
