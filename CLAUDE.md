@@ -3,7 +3,7 @@
 Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bildschirm) und im Browser.
 
 ## Aufbau
-- **Alles in `index.html`**: HTML, CSS und JavaScript in einer Datei, ohne Build-Schritt und ohne Abhängigkeiten.
+- **Alles in `index.html`**: HTML, CSS und JavaScript in einer Datei, ohne Build-Schritt und ohne Abhängigkeiten. Nur die Schriften liegen in `fonts/` (Newsreader für Überschriften, Figtree für Text; beide OFL).
 - **Hosting**: GitHub Pages, Branch `main` → https://drpauldrehmann-dotcom.github.io/rezeptbuch/ (1–2 Minuten nach dem Push live).
 - **Daten**: Airtable-Base „Rezepte“ (`appwUJV4qQjeuMXMn`, Tabelle `tblp02TkltkY1cmgD`). Die App spricht Airtable nicht direkt an, sondern über eine n8n-Schnittstelle (Konstante `API` in `index.html`).
 - **Zugang**: Die App fragt beim ersten Start nach einem Zugangsschlüssel und speichert ihn nur im Browser (`localStorage`). Der Schlüssel gehört **nie** in den Code oder ins Repo.
@@ -21,6 +21,11 @@ Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bil
 - `zutaten`: `[{m: Zahl|null, e: Einheit, z: Zutat, n?: Notiz, g?: Gruppe, v?: 1 (Vorrat)}]`
 - `schritte`: `[{t: Text, s?: Timer in Sekunden}]`
 - Kategorien und Reihenfolge: `KAT_ORDER` (= Abschnitte im Asana-Projekt „Rezepte“). `quelle` = „The Feel Good Cookbook“ für Rezepte aus den Feel-Good-Büchern.
+
+## Design „Waldgrün“
+- Von Svenja ausgewählt (01.01.2027): warmes Weiß und Waldgrün, dunkel fast schwarzes Grün mit Salbei. Kein Türkis.
+- Farben nur über die CSS-Variablen in `:root` und `html.dark`. Jede Änderung in hell **und** dunkel prüfen.
+- Symbole kommen aus `SYM` über `sym(name, größe)`, Kategorien über `KAT_SYM`. Keine Emojis in der Oberfläche. Neue Kategorie = Eintrag in `KAT_ORDER` und `KAT_SYM`.
 
 ## Zeiten und Nährwerte
 - Die App zeigt Zeiten mit ca. 15 % Puffer, auf 5 Min. aufgerundet (`zeitText`). In Airtable steht immer die Zeit **ohne** Puffer.
