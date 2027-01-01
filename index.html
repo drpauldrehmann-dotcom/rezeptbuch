@@ -222,6 +222,8 @@ function fmtAmt(m, e){
   return frac(v) + (e? " "+e : "");
 }
 function fmtZeit(min){ if(!min) return ""; return min<60? min+" Min." : (Math.floor(min/60)+" Std."+(min%60? " "+(min%60)+" Min.":"")); }
+/* Anzeige der Zubereitungszeit mit ~15 % Puffer, auf 5 Min. aufgerundet; gespeichert bleibt die Zeit aus dem Rezept */
+function zeitText(min){ return min? "ca. "+fmtZeit(Math.ceil(min*1.15/5)*5) : ""; }
 function fmtSek(s){ s=Math.max(0,Math.round(s)); const h=Math.floor(s/3600), m=Math.floor(s%3600/60), x=s%60; return (h? h+":"+String(m).padStart(2,"0") : m)+":"+String(x).padStart(2,"0"); }
 function dauerText(s){ if(s>=3600){ const h=Math.round(s/360)/10; return String(h).replace(".",",")+" Std."; } return Math.round(s/60)+" Min."; }
 function heute(){ const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
@@ -352,7 +354,7 @@ function karte(r){
   return `<button class="card" onclick="go('#/rezept/${r.id}')">
     <div class="pic" style="${picStyle(r)}">${picEmoji(r)}${r.favorit? '<span class="fav">❤️</span>':""}${r.geplant? `<span class="plan badge">${esc(r.geplant==="Mealprep Montag"?"Mealprep":r.geplant)}</span>`:""}</div>
     <div class="body"><div class="title">${esc(r.name)}</div>
-    <div class="meta">${[fmtZeit(r.zeit), r.schwierigkeit, r.mealprep?"🥡":"", r.quelle?quelleIcon(r.quelle):""].filter(Boolean).join(" · ")}</div></div></button>`;
+    <div class="meta">${[zeitText(r.zeit), r.schwierigkeit, r.mealprep?"🥡":"", r.quelle?quelleIcon(r.quelle):""].filter(Boolean).join(" · ")}</div></div></button>`;
 }
 function vEntdecken(){
   const liste = gefiltert(); const f=S.filter;
@@ -459,7 +461,7 @@ function vZufall(){
     <button class="card" style="width:100%" onclick="go('#/rezept/${r.id}')">
       <div class="pic" style="${picStyle(r)};aspect-ratio:16/10;font-size:64px">${picEmoji(r)}${r.favorit?'<span class="fav">❤️</span>':""}</div>
       <div class="body"><div class="title" style="font-size:19px;-webkit-line-clamp:3">${esc(r.name)}</div>
-      <div class="meta" style="font-size:13px">${[esc(katLabel(r.kategorie)), fmtZeit(r.zeit), r.schwierigkeit, r.mealprep?"🥡 Mealprep":""].filter(Boolean).join(" · ")}</div>
+      <div class="meta" style="font-size:13px">${[esc(katLabel(r.kategorie)), zeitText(r.zeit), r.schwierigkeit, r.mealprep?"🥡 Mealprep":""].filter(Boolean).join(" · ")}</div>
       ${a.treffer.length? `<div style="margin-top:8px">${a.treffer.map(t=>`<span class="badge" style="margin-right:4px">✓ ${esc(t)}</span>`).join("")}</div>`:""}
       ${r.zuletzt? `<div class="meta">zuletzt gekocht ${new Date(r.zuletzt).toLocaleDateString("de-DE")}</div>`:""}</div></button>
     <button class="btn primary block" style="margin-top:12px" onclick="zfNext()">🎲 Nächster Vorschlag</button>
@@ -503,6 +505,7 @@ function vRezept(id){
   const r = byId(id); if(!r) return `<div class="empty">Rezept nicht gefunden.<br><br><button class="btn" onclick="go('#/entdecken')">Zur Übersicht</button></div>`;
   const basis = r.portionen||2; const p = S.portionen[id] || r.geplantPortionen || basis; const fak = p/basis;
   const fi = S.foto[id]||0; const f = r.fotos&&r.fotos[fi];
+  const nw = naehrwerte(r);
   const hero = f? `background-image:url('${esc(f.voll||f.url)}')` : tintBg(r.kategorie);
   return `<div class="hero" style="${hero}">${f?"":(EMOJI[r.kategorie]||"🍴")}
       <div class="nav"><button class="icon-btn" onclick="history.length>1?history.back():go('#/entdecken')">‹</button>
@@ -515,7 +518,7 @@ function vRezept(id){
         <button class="icon-btn" title="Foto löschen" onclick="fotoLoeschen('${id}')">🗑</button>
       </div></div>`:""}
     <h1 style="margin-top:4px">${esc(r.name)}</h1>
-    <div class="row wrap" style="gap:6px;margin-bottom:6px">${r.quelle?`<span class="badge" style="cursor:pointer" onclick="quelleZeigen(${esc(JSON.stringify(r.quelle))})">${quelleIcon(r.quelle)} ${esc(r.quelle)}</span>`:""}${diffBadge(r)}${r.mealprep?'<span class="badge">🥡 Mealprep</span>':""}<span class="muted small">${esc(katLabel(r.kategorie))}${r.zeit? " · "+fmtZeit(r.zeit):""}${r.zuletzt? " · zuletzt "+new Date(r.zuletzt).toLocaleDateString("de-DE"):""}</span></div>
+    <div class="row wrap" style="gap:6px;margin-bottom:6px">${r.quelle?`<span class="badge" style="cursor:pointer" onclick="quelleZeigen(${esc(JSON.stringify(r.quelle))})">${quelleIcon(r.quelle)} ${esc(r.quelle)}</span>`:""}${diffBadge(r)}${r.mealprep?'<span class="badge">🥡 Mealprep</span>':""}<span class="muted small">${esc(katLabel(r.kategorie))}${r.zeit? " · "+zeitText(r.zeit):""}${nw? " · ca. "+nw.kcal+" kcal pro Portion":""}${r.zuletzt? " · zuletzt "+new Date(r.zuletzt).toLocaleDateString("de-DE"):""}</span></div>
     <div class="row" style="margin:14px 0 6px">
       <button class="btn primary" style="flex:1" ${r.schritte.length?"":"disabled"} onclick="go('#/kochen/${id}')">👩‍🍳 Kochen starten</button>
       <label class="btn" style="display:inline-flex;align-items:center;gap:6px">📷 Foto<input type="file" accept="image/*" hidden onchange="fotoHoch('${id}', this)"></label>
@@ -528,9 +531,239 @@ function vRezept(id){
     <p class="muted small" style="margin:4px 0 8px">${p} Portion${p===1?"":"en"}${r.portionen? "" : " (Grundmenge geschätzt)"}</p>
     <div class="panel">${zutatenListe(r, fak, true)}</div>
     ${r.schritte.length? `<h2>Zubereitung</h2><ol class="steps">${r.schritte.map(s=>`<li><span>${esc(s.t)}${s.s?` <span class="badge amber">⏱ ${dauerText(s.s)}</span>`:""}</span></li>`).join("")}</ol>`:""}
+    ${nw? `<h2>Nährwerte pro Portion</h2><div class="panel"><div class="row" style="justify-content:space-between;text-align:center">${[["kcal",nw.kcal],["Eiweiß",nw.e+" g"],["Kohlenhydrate",nw.kh+" g"],["Fett",nw.f+" g"]].map(([l,v])=>`<div style="flex:1"><b style="font-size:17px">${v}</b><div class="muted small">${l}</div></div>`).join("")}</div>
+      <p class="muted small" style="margin:10px 0 0">Grob geschätzt aus der Zutatenliste (bei ${r.portionen} Portion${r.portionen===1?"":"en"} bzw. Stück). Beilagen und Toppings ohne Mengenangabe sind nur teilweise enthalten.</p></div>`:""}
     ${r.rezepttext? `<details style="margin-top:18px"><summary>${r.quelle?"Quelle":"Originaltext aus Asana"}</summary><div class="panel"><pre class="raw">${linkify(esc(r.rezepttext))}</pre></div></details>`:""}
     ${r.asana? `<p class="small" style="margin-top:14px"><a href="${esc(r.asana)}" target="_blank" rel="noopener">In Asana öffnen</a></p>`:""}
     <div style="height:20px"></div></div>`;
+}
+/* ---------- Nährwerte (grobe Schätzung aus der Zutatenliste) ----------
+   [Muster, kcal, Eiweiß, Kohlenhydrate, Fett je 100 g, g je Stück, g je EL, g je TL, g je ml, g je Dose/Packung] – erster Treffer zählt. */
+const NW = [
+  ["salatblätter",16,1.3,1.5,0.2,15,0,0,1,0],
+  ["^pita",265,9,50,2,65,0,0,1,0],
+  ["(rote|gelbe|braune|grüne|beluga)?\\s?linsen.*trocken|^(rote|gelbe) linsen|^braune oder grüne linsen|^grüne oder braune linsen",345,25,52,1.8,0,13,4,0.85,0],
+  ["^(kaltes |heißes |warmes )?wasser\\b|eiswasser|eiswürfel|mineralwasser|sprudel|nudelkochwasser|^kaltes wasser|holzspieß|heißes wasser",0,0,0,0,0,15,5,1,0],
+  ["einweichwasser der datteln",40,0,10,0,0,15,5,1,0],
+  ["^(salz|feines salz|grobes salz|meersalz|fleur de sel|pfeffer|schwarzer pfeffer|schwarze pfeff|natron|backpulver|wein\\w*-?\\s?backpulver|lorbeer|agar|gewürznelk|zimtstange|minz|frische minz|minze|bittermandel|mandelaroma|majoran|za.atar|sumach|zweig|rosmarin|frischer thym|frische thym|thymian|salbei|(getrockneter )?oregano|italienische kr|basilikum|frischer basil|frische basil|petersilie|glatte pet|gehackte pet|koriander|dill|frischer dill|schnittlauch|frischer schn|kräuter\\b|frische kräuter|sprossen|brokkolispross|bärlauch|limettenschale|zitronenschale|zitronenabrieb|abgeriebene|breite streifen|fein abgerieb|gemüsesticks|sellerie- und|olivenöl-spray|gewürze|eisen-topping|guarkern|flohsamen)",20,1,3,0.4,2,4,2,1,20],
+  ["zimt|kurkuma|kreuzkümmel|paprikap|paprika edel|paprikagew|räucherpaprika|chilipulver|chiliflocken|cayenne|curry(gew|pul)|garam|pumpkin.spice|muskat|gemahlener (ingwer|kori)|knoblauch(pulver|gran)|zwiebel(pulver|gran)|everything|harissa-gew|souvlaki|tex-mex-gew|gewürzmischung|hello aloha|instant-esp|cumin",300,10,45,8,3,7,2.5,0.5,10],
+  ["honig und|honig|agaven",310,0.3,80,0,0,21,7,1.4,0],
+  ["dattelkaramell",280,1.5,65,1,0,20,7,1.3,0],
+  ["^(ahornsirup|wildhonig|dattelsüße oder)|dattelsüße|puder-xylit",265,0,67,0,0,20,7,1.32,0],
+  ["xylit",240,0,98,0,0,12,4,0.8,0],
+  ["vanillezucker",395,0,98,0,0,12,4,0.8,8],
+  ["vanille(-| )?protein|whey|schoko-protein|vetain",385,75,9,5,0,10,4,0.5,0],
+  ["vanille",50,0,10,0,3,8,3,1,5],
+  ["zucker(?!schote|arm)",390,0,97,0,0,12,4,0.85,0],
+  ["dattelpulver",300,2.5,70,0.5,0,10,4,0.6,0],
+  ["dattelschokolade",540,6,45,37,0,10,4,0.6,0],
+  ["einge.*zwiebel",40,1,8,0,30,15,5,1,0],
+  ["große medjool|medjool",280,2,66,0.3,20,15,5,1,0],
+  ["dattel",285,2.3,65,0.4,10,15,5,1,0],
+  ["chiliöl|sesamöl|leinöl|rapsöl|neutrales öl|olivenöl|^öl|kokosöl|fett für|ghee",890,0,0,99,0,13,4.5,0.92,0],
+  ["^(butter(?!nut)|vegane butter|pflanzliche marg)",735,0.6,0.6,81,0,13,4.5,0.92,0],
+  ["mayo",680,1,3,74,0,15,5,0.95,0],
+  ["weißes mandelmus|mandelmus|nussbutter|nussmus|erdnuss(butter|mus)|cremige erdn|cashewmus|haselnuss(mus|-)|cashew- oder|tahin",615,21,16,52,0,16,6,1.05,0],
+  ["kokosmus",680,7,20,65,0,15,5,1,0],
+  ["kokosmehl",360,18,25,12,0,8,3,0.5,0],
+  ["kokos(milch light)",70,0.7,2,6.5,0,15,5,1,400],
+  ["kokosmilch",185,1.8,3,18,0,15,5,1,400],
+  ["kokosdrink|kokoswasser",20,0.1,2.5,0.9,0,15,5,1,0],
+  ["kokosjoghurt",130,1.2,7,11,125,18,6,1,0],
+  ["kokosraspel|kokosflocken|kokoschips",650,6.5,18,62,0,6,2,0.35,0],
+  ["backkakao|kakaopulver|kakao\\b|rohkakao|matcha",350,21,15,14,0,6,2.5,0.45,0],
+  ["kakaobutter",895,0,0,99,0,13,4.5,0.9,0],
+  ["weiße.*schokolade",545,6,57,32,0,12,4,0.7,0],
+  ["schoko-doppelkekse|oreo",475,5,69,20,11,0,0,1,0],
+  ["schoko|zartbitter",540,7,42,37,10,11,4,0.65,0],
+  ["löffelbiskuit",385,8,79,4,9,0,0,1,0],
+  ["mandelfrischkäse",200,6,5,17,0,18,6,1,0],
+  ["teilentöltes mandelmehl",380,40,10,16,0,8,3,0.5,0],
+  ["mandelmehl|gemahlene mandeln",615,22,9,53,0,7,3,0.5,0],
+  ["(soja|hafer|mandel|pflanzen)milch|soja- oder|pflanzliche milch|mandel.?milch",35,2.2,1.5,1.9,0,15,5,1,0],
+  ["mandel|walnu|pekan|haselnu|erdnüss|cashew|pistaz|nüsse|pinienk",610,19,14,53,1.5,8,3,0.55,0],
+  ["sonnenblumen|kürbis- und|kürbiskerne|hanfsamen|geschälte hanf|sesam|saaten",580,27,12,48,0,10,3.5,0.6,0],
+  ["chiasamen|leinsamen",470,19,8,32,0,11,4,0.65,0],
+  ["feigen",74,0.8,17,0.3,50,15,5,1,0],
+  ["rosinen|sultan|cranberr|aprikosen$|getrocknete apri",300,2.5,69,0.5,0,10,4,0.6,0],
+  ["aprikosenchutney|konfitüre|gurkenrelish|sweet-chili|barbecue|korean-bbq|teriyaki",190,0.8,45,0.3,0,18,6,1.15,0],
+  ["gefriergetrocknete",350,6,65,4,0,4,1.5,0.2,0],
+  ["perl-couscous|couscous",355,12,72,1.5,0,12,4,0.8,0],
+  ["gekochter reis|gekochter naturreis",130,2.7,28,0.5,0,15,5,0.8,0],
+  ["gekochte quinoa",120,4.4,20,1.9,0,12,4,0.75,0],
+  ["quinoa",365,14,62,6,0,12,4,0.8,0],
+  ["puffreis|crispies|reis-cerealien|cerealien",385,10,78,3,0,4,1.5,0.15,0],
+  ["reisessig",20,0,1,0,0,15,5,1,0],
+  ["milchreis|basmati|wildreis|^reis",355,7.5,77,1.2,0,13,4,0.85,0],
+  ["popcornmais",365,11,62,4,0,12,4,0.8,0],
+  ["mais(stärke)|speisestärke|stärke|pfeilwurz",350,0.3,86,0.1,0,9,3,0.6,0],
+  ["maistortilla|mini-tortilla|kleine tortilla",230,5.7,45,3,26,0,0,1,0],
+  ["tortilla-chips",490,6.5,62,22,2,0,0,1,0],
+  ["ca\\. 25 cm|große vollkorntort",300,9,48,7.5,70,0,0,1,0],
+  ["tortilla",300,9,48,7.5,55,0,0,1,0],
+  ["^(tk-)?mais\\b|tk-mais",85,3.2,15,1.3,0,15,5,1,265],
+  ["hafermehl|haferflocken|hirseflocken|dinkelflakes",370,13,59,7,0,8,3,0.45,0],
+  ["paniermehl|panko",360,12,72,3,0,8,3,0.4,0],
+  ["granola",440,11,55,18,0,10,4,0.5,0],
+  ["vollkornmehl|weizenvoll|dinkelvoll|dinkelmehl|weizenmehl|^mehl\\b",345,12,67,1.8,0,10,3,0.6,0],
+  ["udon",140,4,28,0.7,0,0,0,1,200],
+  ["glasnudel",350,0.5,86,0.1,0,0,0,1,0],
+  ["gyoza",180,7,25,5,20,0,0,1,300],
+  ["gnocchi",165,4,35,0.7,0,0,0,1,500],
+  ["nudeln|spaghetti|tagliatelle|rigatoni",355,13,70,2,0,0,0,1,0],
+  ["baguette",265,9,54,1.4,250,0,0,1,0],
+  ["burgerbr",265,10,44,4.5,65,0,0,1,0],
+  ["vollkornbrot|^brot",220,8,40,2.5,50,0,0,1,0],
+  ["creme vega|kochcreme|kaffeesahne",160,1.5,4,15,0,15,5,1,0],
+  ["mascarpone",400,4.5,4,41,0,15,5,1,0],
+  ["hüttenkäse|körniger frischk",90,12,3,3.5,0,20,7,1,200],
+  ["veganer (feta|hirten)",260,3,10,23,0,15,5,1,150],
+  ["veganer frischk",230,4,5,21,0,18,6,1,150],
+  ["frischkäse",170,7,5,14,0,18,6,1,0],
+  ["feta",265,16,1,22,0,15,5,1,180],
+  ["mozzarella",250,18,1.5,19,10,0,0,1,125],
+  ["ricotta",155,9,4,11.5,0,18,6,1,250],
+  ["parmesan",400,36,0,28,0,6,2,0.45,0],
+  ["cheddar|käse",390,25,1,32,20,7,3,0.45,0],
+  ["skyr.style|soja-skyr|sojaquark",65,7,2.5,3,0,18,6,1,400],
+  ["skyr",62,11,4,0.2,0,18,6,1,450],
+  ["griechischer joghurt \\(10",130,6,4,10,0,18,6,1,0],
+  ["griechischer joghurt",75,9,4,2.3,0,18,6,1,0],
+  ["joghurt",52,4,2.5,2.5,150,18,6,1,400],
+  ["^milch|fettarme milch",48,3.4,4.8,1.6,0,15,5,1,0],
+  ["^eiweiß",50,11,0.7,0.2,33,0,0,1,0],
+  ["eigelb",350,16,0.5,31,18,0,0,1,0],
+  ["^eier \\(größe l|^ei \\(größe l",150,12.8,0.7,10.5,58,0,0,1,0],
+  ["^eier|^ei$",150,12.8,0.7,10.5,53,0,0,1,0],
+  ["räuchertofu",175,17,2,11,0,0,0,1,200],
+  ["seidentofu",55,5.5,1.5,3,0,0,0,1,0],
+  ["tofu-hack|veganes hack",180,19,7,8,0,0,0,1,180],
+  ["tofu",140,15,1.8,8.5,0,0,0,1,200],
+  ["tempeh",170,19,4,9,0,0,0,1,200],
+  ["edamame in der schote",65,6,3.5,2.8,0,0,0,1,0],
+  ["edamame",125,11.5,7,5.2,0,15,5,1,0],
+  ["belugalinsen",115,9,16,0.5,0,15,5,1,0],
+  ["linsen",110,9,15,0.5,0,15,5,1,240],
+  ["kicherer",130,7.5,18,2.5,0,15,5,1,240],
+  ["kartoffeln und kich",110,4,18,1.5,0,0,0,1,0],
+  ["bohnen \\(|schwarze bohnen|kidney|cannellini|riesenbohnen",110,7.5,16,0.6,0,15,5,1,240],
+  ["grüne bohnen|buschbohnen",33,2,5,0.2,0,0,0,1,0],
+  ["erbsen",78,5.5,11,0.5,0,10,4,0.7,0],
+  ["zuckerschoten",42,3,7,0.2,0,0,0,1,0],
+  ["hummus",260,7.5,13,19,0,18,6,1,0],
+  ["guacamole",150,2,3,14,0,0,0,1,0],
+  ["zitronenpüree",30,0.8,5,0.3,0,15,5,1,0],
+  ["zitronensaft|limettensaft",25,0.4,6,0.1,0,15,5,1,0],
+  ["zitrone|limette",28,0.8,5,0.3,60,15,5,1,0],
+  ["kleine avocado",160,2,2,15,100,0,0,1,0],
+  ["avocado",160,2,2,15,150,0,0,1,0],
+  ["bananen? mit br|bananen|banane|feste bananen",90,1.1,20,0.2,115,0,0,1,0],
+  ["apfelmus|apfelmark",48,0.3,11,0.1,0,16,5,1.05,0],
+  ["apfelessig|essig|cornichon-wasser",18,0,1,0,0,15,5,1,0],
+  ["apfel|äpfel",54,0.3,12,0.2,170,0,0,1,0],
+  ["birne",57,0.5,13,0.2,170,0,0,1,0],
+  ["grapefruit",42,0.8,9,0.1,300,0,0,1,0],
+  ["orange",47,0.9,9.5,0.2,170,0,0,1,0],
+  ["mandarin",55,0.6,12,0.1,80,0,0,1,175],
+  ["pfirsich",41,0.9,9,0.2,150,0,0,1,0],
+  ["pflaumen",47,0.7,10,0.2,55,0,0,1,0],
+  ["ananas",54,0.5,12,0.2,600,0,0,1,0],
+  ["mango",62,0.7,14,0.3,250,0,0,1,0],
+  ["kiwi",60,1,12,0.6,75,0,0,1,0],
+  ["wassermelone",33,0.6,7.5,0.2,0,0,0,1,0],
+  ["granatapfel",80,1.5,16,1,0,12,4,0.8,0],
+  ["kirschen",60,1,13,0.3,0,0,0,1,300],
+  ["rhabarber",18,0.8,2,0.1,0,0,0,1,0],
+  ["himbeeren|erdbeeren|heidelb|blaub|beeren",42,0.9,8,0.4,4,12,4,0.7,0],
+  ["süßkartoffeln \\(ca\\. 700",86,1.6,20,0.1,350,0,0,1,0],
+  ["große süßkart",86,1.6,20,0.1,350,0,0,1,0],
+  ["je ca\\. 225",86,1.6,20,0.1,225,0,0,1,0],
+  ["kleine süßkart",86,1.6,20,0.1,180,0,0,1,0],
+  ["süßkartoffel",86,1.6,20,0.1,270,0,0,1,0],
+  ["sauerkraut",20,1.5,2,0.2,0,0,0,1,0],
+  ["große kartoffeln",75,2,16,0.1,220,0,0,1,0],
+  ["kartoffel|drillinge",75,2,16,0.1,130,0,0,1,0],
+  ["kürbispüree|kürbis",35,1,6,0.2,900,0,0,1,0],
+  ["maronen",190,3,41,2,0,0,0,1,0],
+  ["jackfruit",30,1.5,4,0.2,0,0,0,1,0],
+  ["oliven",180,1,3,18,4,0,0,1,0],
+  ["kapern",25,2,2,0.8,0,9,3,1,0],
+  ["getrocknete tomaten in öl",200,5,12,14,0,0,0,1,0],
+  ["tomatenmark",90,4.5,15,0.5,0,16,6,1,0],
+  ["enchilada|tomatensoße|salsa",40,1.3,6.5,1,0,16,5,1,0],
+  ["kirschtomaten|bunte kirsch",20,1,3,0.2,12,0,0,1,0],
+  ["kleine tomate",20,1,3,0.2,70,0,0,1,0],
+  ["stückige tom|passier|gehackte tom|gewürfelte tom",25,1.3,4,0.2,0,15,5,1,400],
+  ["tomate",20,1,3,0.2,100,0,0,1,400],
+  ["aubergine",24,1,3,0.2,300,0,0,1,0],
+  ["zucchini",20,1.6,2.2,0.3,200,0,0,1,0],
+  ["mini-snackpaprika|paprika",31,1,5,0.3,160,0,0,1,0],
+  ["mini-gurken",14,0.7,2,0.1,100,0,0,1,0],
+  ["gewürzgurke|cornichon",18,0.7,3,0.1,30,15,5,1,0],
+  ["gurke",14,0.7,2,0.1,350,0,0,1,0],
+  ["karotte|möhre",38,0.9,7,0.2,80,0,0,1,0],
+  ["brokkol",34,3,3,0.4,400,0,0,1,0],
+  ["blumenkohl",25,2,2.5,0.3,600,0,0,1,0],
+  ["rosenkohl",43,4,4,0.4,0,0,0,1,0],
+  ["rotkohl|krautsalat",28,1.4,4.5,0.2,800,0,0,1,0],
+  ["grünkohl",40,3.5,3,0.9,0,0,0,1,0],
+  ["spinat|rucola",23,2.8,1,0.4,0,0,0,1,0],
+  ["pak choi|salat|romana",16,1.3,1.5,0.2,250,0,0,1,0],
+  ["sellerie",16,0.7,1.5,0.2,45,0,0,1,0],
+  ["radieschen",16,0.7,2,0.1,0,0,0,1,0],
+  ["rote bete",43,1.6,8,0.1,120,0,0,1,0],
+  ["yambohne|kohlrabi",35,1,5,0.1,300,0,0,1,0],
+  ["röstzwiebeln",580,6,43,42,0,5,2,0.3,0],
+  ["frühlingszw|lauchzw",30,1.5,4,0.3,15,8,3,1,0],
+  ["kleine (rote )?zwiebel",38,1.1,7.5,0.1,70,10,4,1,0],
+  ["große zwiebel",38,1.1,7.5,0.1,150,10,4,1,0],
+  ["zwiebel",38,1.1,7.5,0.1,100,10,4,1,0],
+  ["knoblauch",140,6,28,0.3,3,10,4,1,0],
+  ["ingwer",75,1.8,15,0.7,10,8,3,1,0],
+  ["chili|jalape",35,1.5,6,0.3,10,0,0,1,0],
+  ["pilze|champignon|seitling|shiitake|shimeji",25,2.7,2.5,0.3,15,0,0,1,0],
+  ["sojasprossen",50,5.5,4.5,1.2,0,0,0,1,0],
+  ["gochujang|misopaste|currypaste|harissap",190,6,35,3,0,17,6,1.1,0],
+  ["sojasauce|sojasoße|tamari|aminos|worcest",60,8,6,0,0,16,5,1.1,0],
+  ["senf",120,6,7,7,0,15,5,1.05,0],
+  ["balsamicocreme",230,0.4,56,0,0,18,6,1.2,0],
+  ["balsamico",90,0.5,17,0,0,15,5,1.05,0],
+  ["sriracha|chipotle-sauce|hot-sauce",90,1.5,18,1,0,15,5,1.05,0],
+  ["gemüsebrühe(pulver)|gemüsebrühpul",200,9,25,7,0,9,3,0.7,0],
+  ["gemüsebrühe",5,0.3,0.6,0.2,0,9,3,1,0],
+  ["espresso|kaffee",2,0.1,0.3,0,0,15,5,1,0],
+  ["weißwein",75,0,3,0,0,15,5,1,0],
+  ["hefeflocken",350,48,20,5,0,5,2,0.3,0],
+  ["hefe",105,12,10,1.5,42,0,0,1,7]
+].map(x=>[new RegExp(x[0],"i"),...x.slice(1)]);
+const NW_HAND = [["spinat",30],["brokk",90],["soja",40]];
+function nwGramm(x,t){
+  const m=Number(x.m), e=x.e||"", [st,el,tl,d,pk]=t.slice(5);
+  if(e==="g") return m; if(e==="kg") return m*1000; if(e==="ml") return m*d; if(e==="l") return m*1000*d;
+  if(e==="EL") return m*(el||15); if(e==="TL") return m*(tl||5);
+  if(/^(Dose|Packung|Glas|Becher|Päckchen)n?$/.test(e)) return m*(pk||200);
+  if(e==="Blätter") return m*20; if(e==="Handvoll") return m*((NW_HAND.find(h=>x.z.toLowerCase().includes(h[0]))||[0,30])[1]);
+  if(/^Tassen?$/.test(e)) return m*(/kohl|salat|koriander/i.test(x.z)?30:200*d);
+  if(e==="Schuss") return m*15; if(e==="Bund") return m*30;
+  if(e===""||/^(Stück|Scheiben?|Zweige?)$/.test(e)) return m*st;
+  return 0; /* Prise usw. */
+}
+function naehrwerte(r){
+  const p=r.portionen; if(!p||!r.zutaten||!r.zutaten.length) return null;
+  const s=[0,0,0,0]; let fettOhneMenge=false, fehlt=0;
+  for(const x of r.zutaten){
+    const z=String(x.z||"").replace(/\((ohne|Kuh)[^)]*\)/gi,"").trim(); const t=NW.find(t=>t[0].test(z));
+    if(!t){ if(x.m!=null) fehlt++; continue; }
+    let g;
+    if(x.m==null||x.m===""){ /* ohne Mengenangabe: Bratfett ~2 TL gesamt, Nüsse/Schokolade/Käse als Topping 5 g je Portion */
+      if(t[1]>700){ if(fettOhneMenge) continue; fettOhneMenge=true; g=10; } else if(t[1]>=390 && t[4]>20) g=5*p; else continue;
+    } else g=nwGramm(x,t);
+    let w=t.slice(1,5);
+    if(/linsen/i.test(z) && t[1]>300 && g/p>90) w=[115,9,16,.5]; /* große Menge = aus der Dose/gekocht */
+    w.forEach((q,i)=>s[i]+=g*q/100);
+  }
+  if(fehlt>1 || s[0]<1) return null;
+  const k=s[0]/p; return { kcal: k<100? Math.round(k/5)*5 : Math.round(k/10)*10, e:Math.round(s[1]/p), kh:Math.round(s[2]/p), f:Math.round(s[3]/p) };
 }
 function linkify(s){ return s.replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">$1</a>'); }
 function port(id, d){ const r=byId(id); const b=r.portionen||2; S.portionen[id]=Math.max(1,(S.portionen[id]||r.geplantPortionen||b)+d); render(); }
@@ -626,7 +859,7 @@ function vBearbeiten(id){
   return `<div class="editbar"><button class="btn ghost" style="padding:8px 0" onclick="editAbbrechen()">Abbrechen</button><span class="spacer"></span><b>${neu?"Neues Rezept":"Bearbeiten"}</b><span class="spacer"></span><button class="btn primary" style="padding:9px 16px" id="saveBtn" onclick="editSpeichern()">Speichern</button></div>
   <label class="flabel">Name</label><input class="field" value="${esc(e.name)}" ${set("name")} placeholder="z. B. Linsen-Curry">
   <label class="flabel">Kategorie</label><input class="field" list="katList" value="${esc(e.kategorie)}" ${set("kategorie")} placeholder="z. B. Asiatisch"><datalist id="katList">${kats.map(k=>`<option value="${esc(k)}">`).join("")}</datalist>
-  <div class="row" style="gap:12px"><div style="flex:1"><label class="flabel">Zeit (Min.)</label><input class="field" type="number" inputmode="numeric" value="${esc(e.zeit)}" ${set("zeit")}></div>
+  <div class="row" style="gap:12px"><div style="flex:1"><label class="flabel">Zeit (Min., ohne Puffer)</label><input class="field" type="number" inputmode="numeric" value="${esc(e.zeit)}" ${set("zeit")}></div>
     <div style="flex:1"><label class="flabel">Portionen</label><input class="field" type="number" inputmode="numeric" value="${esc(e.portionen)}" ${set("portionen")}></div></div>
   <label class="flabel">Schwierigkeit</label><div class="seg">${["einfach","mittel","schwer"].map(x=>`<button class="${e.schwierigkeit===x?"on":""}" onclick="S.edit.schwierigkeit='${x}';render()">${x}</button>`).join("")}</div>
   <div class="row" style="margin-top:14px"><button class="chip ${e.mealprep?"on":""}" onclick="S.edit.mealprep=!S.edit.mealprep;render()">🥡 Mealprep-geeignet</button></div>
@@ -730,7 +963,7 @@ function vPlan(){
   ${SLOTS.map(([k,l,ic])=>{ const items=geplant.filter(r=>r.geplant===k);
     return `<div class="slot"><div class="head"><h3>${ic} ${l}</h3><span class="spacer"></span><button class="btn" onclick="vorschlag('${k}')">🎲 Vorschlag</button></div>
     ${items.map(r=>`<div class="plan-item"><div class="pp" style="${picStyle(r)}" onclick="go('#/rezept/${r.id}')">${picEmoji(r)}</div>
-      <div style="flex:1;min-width:0" onclick="go('#/rezept/${r.id}')"><div class="t">${esc(r.name)}</div><div class="muted small">${[fmtZeit(r.zeit), r.schwierigkeit].filter(Boolean).join(" · ")}</div><button class="btn ghost small" title="Zutaten in den Einkaufskorb" style="padding:4px 0;margin-top:2px;white-space:nowrap" onclick="event.stopPropagation();korbSheet('${r.id}')">${S.korb.some(k=>k.id===r.id)?"✓ im Korb":"🛒 In den Korb"}</button></div>
+      <div style="flex:1;min-width:0" onclick="go('#/rezept/${r.id}')"><div class="t">${esc(r.name)}</div><div class="muted small">${[zeitText(r.zeit), r.schwierigkeit].filter(Boolean).join(" · ")}</div><button class="btn ghost small" title="Zutaten in den Einkaufskorb" style="padding:4px 0;margin-top:2px;white-space:nowrap" onclick="event.stopPropagation();korbSheet('${r.id}')">${S.korb.some(k=>k.id===r.id)?"✓ im Korb":"🛒 In den Korb"}</button></div>
       <div style="text-align:center"><div class="stepper"><button onclick="pport('${r.id}',-1)">−</button><span>${r.geplantPortionen||r.portionen||2}</span><button onclick="pport('${r.id}',1)">+</button></div><div class="muted small">Port.</div></div>
       <button class="icon-btn" onclick="planen('${r.id}',null)">✕</button></div>`).join("") || `<div class="muted small" style="padding:6px 2px">Noch nichts geplant.</div>`}
     <button class="btn ghost" onclick="S.filter={${k==="Mealprep Montag"?"mealprep:true":""}};S.kat='';store.set('filter',S.filter);go('#/entdecken')">＋ Rezept aussuchen</button></div>`; }).join("")}

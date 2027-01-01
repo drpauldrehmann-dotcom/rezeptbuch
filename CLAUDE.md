@@ -22,6 +22,10 @@ Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bil
 - `schritte`: `[{t: Text, s?: Timer in Sekunden}]`
 - Kategorien und Reihenfolge: `KAT_ORDER` (= Abschnitte im Asana-Projekt „Rezepte“). `quelle` = „The Feel Good Cookbook“ für Rezepte aus den Feel-Good-Büchern.
 
+## Zeiten und Nährwerte
+- Die App zeigt Zeiten mit ca. 15 % Puffer, auf 5 Min. aufgerundet (`zeitText`). In Airtable steht immer die Zeit **ohne** Puffer.
+- Kalorien und Makros stehen nicht in Airtable, sondern werden in der App aus `zutaten` und `portionen` geschätzt (`naehrwerte`, Tabelle `NW`). Unbekannte Zutaten dort ergänzen; der erste Treffer zählt.
+
 ## Arbeiten am Code
 - Vor jeder Änderung `git pull` – Paul und Svenja (bzw. ihre Claudes) arbeiten beide am Repo.
 - Kleine, gezielte Änderungen; bestehende Funktionen (Kategorien-Kacheln, Filter, Kochmodus, Wochenplan, Einkaufskorb, Fotos, Bearbeiten, Hell/Dunkel) nicht versehentlich entfernen.
