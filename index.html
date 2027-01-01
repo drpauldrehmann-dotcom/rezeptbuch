@@ -190,6 +190,13 @@ a{color:var(--title)}
 .card{border:1px solid var(--line)}
 .card .pic{aspect-ratio:1.2/1;margin:0;border-radius:0;color:var(--title)}
 .card .body{padding:12px 13px 14px}
+.card{position:relative}
+.auf{border:0;background:none;padding:0;text-align:left;display:flex;flex-direction:column;flex:1;width:100%}
+.auf:active{transform:none}
+.auf .pic{width:100%}
+.favb{position:absolute;top:4px;right:4px;width:44px;height:44px;border:0;background:none;padding:0;color:var(--heart);display:flex;align-items:center;justify-content:center}
+.favb::before{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--card)}
+.favb svg{position:relative}
 .card .title{font-size:16px;font-weight:600;letter-spacing:0;min-height:2.5em}
 .card .meta{font-size:13px;margin-top:8px;display:flex;flex-wrap:wrap;gap:3px 9px}
 .card .meta span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -473,10 +480,25 @@ function gefiltert(){
 function rang(r){ return (r.favorit?2:0) + (r.fotos&&r.fotos.length?1:0); }
 function metaZeile(r){ const n=naehrwerte(r); return (r.zeit? `<span>${sym("uhr",15)}${zeitText(r.zeit)}</span>`:"") + (n? `<span title="Kilokalorien pro Portion, geschätzt">${sym("feuer",15)}${n.kcal} kcal</span>`:"") + (r.mealprep? `<span title="Mealprep">${sym("dose",15)}</span>`:""); }
 function karte(r){
-  return `<button class="card" onclick="go('#/rezept/${r.id}')">
-    <div class="pic" style="${picStyle(r)}">${picSym(r)}${r.favorit? `<span class="fav">${sym("herz",19,true)}</span>`:""}${r.geplant? `<span class="plan badge">${esc(r.geplant==="Mealprep Montag"?"Mealprep":r.geplant)}</span>`:""}</div>
+  return `<div class="card"><button class="auf" onclick="go('#/rezept/${r.id}')">
+    <div class="pic" style="${picStyle(r)}">${picSym(r)}${r.geplant? `<span class="plan badge">${esc(r.geplant==="Mealprep Montag"?"Mealprep":r.geplant)}</span>`:""}</div>
     <div class="body"><div class="title">${esc(r.name)}</div>
-    <div class="meta">${metaZeile(r)}</div></div></button>`;
+    <div class="meta">${metaZeile(r)}</div></div></button><button class="favb" data-fav="${r.id}" ${favAttr(r)} onclick="favKarte('${r.id}')">${sym("herz",20,r.favorit)}</button></div>`;
+}
+function favAttr(r){ return `aria-pressed="${!!r.favorit}" aria-label="${r.favorit?"Aus Favoriten entfernen":"Zu Favoriten hinzufügen"}"`; }
+// Herz auf der Karte: nur Herzen und Favoritenreihe auffrischen, damit nichts umsortiert wird und die Seite nicht springt
+function favZeigen(r){
+  document.querySelectorAll(`[data-fav="${r.id}"]`).forEach(b=>{ b.outerHTML = `<button class="favb" data-fav="${r.id}" ${favAttr(r)} onclick="favKarte('${r.id}')">${sym("herz",20,r.favorit)}</button>`; });
+  const box=$("#favReihe"); if(!box) return;
+  const h=box.offsetHeight, x=box.querySelector(".hrow")?.scrollLeft||0, y=window.scrollY, oben=box.getBoundingClientRect().top<0;
+  box.innerHTML = favReihe(gefiltert()); const n=box.querySelector(".hrow"); if(n) n.scrollLeft=x;
+  if(oben || !h || !box.offsetHeight) window.scrollTo(0, y+box.offsetHeight-h);
+}
+async function favKarte(id){
+  const r=byId(id); const neu=!r.favorit;
+  r.favorit=neu; store.set("rezepte", S.rezepte); favZeigen(r);
+  try { await api("speichern", { records:[{ id, fields:{ "Favorit":neu } }] }); }
+  catch(e){ const x=byId(id); if(x){ x.favorit=!neu; store.set("rezepte", S.rezepte); favZeigen(x); } toast("Nicht gespeichert: "+e.message, 4000); }
 }
 // Große Karte oben: nächstes geplantes Gericht, sonst „Überrasch mich“
 function naechstes(){
@@ -524,9 +546,11 @@ function listeHtml(liste){
   if(!liste.length) return `<div class="empty">${S.rezepte.length? "Nichts gefunden." : (S.fehler? esc(S.fehler) : "Lade Rezepte …")}</div>`;
   if(S.kat) return `<div class="grid">${liste.map(karte).join("")}${neuKarte()}</div>`;
   const gruppen = {}; liste.forEach(r=>(gruppen[r.kategorie]=gruppen[r.kategorie]||[]).push(r));
+  return `<div id="favReihe" style="display:flow-root;overflow-anchor:none">${favReihe(liste)}</div>` + Object.keys(gruppen).sort(katSort).map(k=>`<div class="gruppe"><button class="grp-h" onclick="katWahl(${esc(JSON.stringify(k))})"><span>${esc(katLabel(k))}</span><span class="muted small">Alle ${gruppen[k].length} ›</span></button><div class="hrow">${gruppen[k].map(karte).join("")}</div></div>`).join("") + `<div class="grid" style="margin-top:14px">${neuKarte()}</div>`;
+}
+function favReihe(liste){
   const favs = filterAktiv()? [] : liste.filter(r=>r.favorit);
-  const favReihe = favs.length? `<div class="gruppe"><button class="grp-h" onclick="tog('fav')"><span>Eure Favoriten</span><span class="muted small">Alle ${favs.length} ›</span></button><div class="hrow">${favs.slice(0,12).map(karte).join("")}</div></div>` : "";
-  return favReihe + Object.keys(gruppen).sort(katSort).map(k=>`<div class="gruppe"><button class="grp-h" onclick="katWahl(${esc(JSON.stringify(k))})"><span>${esc(katLabel(k))}</span><span class="muted small">Alle ${gruppen[k].length} ›</span></button><div class="hrow">${gruppen[k].map(karte).join("")}</div></div>`).join("") + `<div class="grid" style="margin-top:14px">${neuKarte()}</div>`;
+  return favs.length? `<div class="gruppe"><button class="grp-h" onclick="tog('fav')"><span>Eure Favoriten</span><span class="muted small">Alle ${favs.length} ›</span></button><div class="hrow">${favs.slice(0,12).map(karte).join("")}</div></div>` : "";
 }
 function neuKarte(){ return `<button class="card" onclick="go('#/bearbeiten/neu')" style="align-items:center;justify-content:center;min-height:200px;border:1.5px dashed var(--muted);background:transparent;color:var(--title)">${sym("plus",34)}<div style="font-weight:600;margin-top:6px">Neues Rezept</div></button>`; }
 function upd(){ const l=gefiltert(); $("#liste").innerHTML = listeHtml(l); const z=$("#zaehler"); if(z) z.innerHTML=zaehlerHtml(l); const k=$("#kats"); if(k){ const x=k.scrollLeft; k.innerHTML=katKacheln(); k.scrollLeft=x; } }
