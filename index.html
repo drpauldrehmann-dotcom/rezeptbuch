@@ -334,6 +334,7 @@ function gefiltert(){
   const q = S.q.trim().toLowerCase(); const f = S.filter;
   return S.rezepte.filter(r => {
     if(S.kat && r.kategorie!==S.kat) return false;
+    if(f.fg && r.quelle!==FG) return false;
     if(f.mealprep && !r.mealprep) return false;
     if(f.fav && !r.favorit) return false;
     if(f.schnell && !(r.zeit && r.zeit<=30)) return false;
@@ -348,7 +349,7 @@ function karte(r){
   return `<button class="card" onclick="go('#/rezept/${r.id}')">
     <div class="pic" style="${picStyle(r)}">${picEmoji(r)}${r.favorit? '<span class="fav">❤️</span>':""}${r.geplant? `<span class="plan badge">${esc(r.geplant==="Mealprep Montag"?"Mealprep":r.geplant)}</span>`:""}</div>
     <div class="body"><div class="title">${esc(r.name)}</div>
-    <div class="meta">${[fmtZeit(r.zeit), r.schwierigkeit, r.mealprep?"🥡":""].filter(Boolean).join(" · ")}</div></div></button>`;
+    <div class="meta">${[fmtZeit(r.zeit), r.schwierigkeit, r.mealprep?"🥡":"", r.quelle?"📗":""].filter(Boolean).join(" · ")}</div></div></button>`;
 }
 function vEntdecken(){
   const liste = gefiltert(); const f=S.filter;
@@ -363,9 +364,10 @@ function vEntdecken(){
     <div class="row" style="margin:0 0 8px;min-height:32px" id="zaehler">${zaehlerHtml(liste)}</div>
     <div id="liste">${listeHtml(liste)}</div>`;
 }
-const FILTER = [["mealprep","🥡 Mealprep"],["fav","❤️ Favoriten"],["schnell","≤ 30 Min."],["einfach","einfach"],["foto","📷 mit Foto"]];
+const FG="The Feel Good Cookbook";
+const FILTER = [["fg","📗 The Feel Good Cookbook"],["mealprep","🥡 Mealprep"],["fav","❤️ Favoriten"],["schnell","≤ 30 Min."],["einfach","einfach"],["foto","📷 mit Foto"]];
 if(S.filter && S.filter.haupt){ delete S.filter.haupt; store.set("filter", S.filter); }
-function filterText(){ const n={mealprep:"Mealprep",fav:"Favoriten",schnell:"≤ 30 Min.",einfach:"einfach",foto:"mit Foto"}; return FILTER.filter(([k])=>S.filter[k]).map(([k])=>n[k]).join(", "); }
+function filterText(){ const n={fg:"The Feel Good Cookbook",mealprep:"Mealprep",fav:"Favoriten",schnell:"≤ 30 Min.",einfach:"einfach",foto:"mit Foto"}; return FILTER.filter(([k])=>S.filter[k]).map(([k])=>n[k]).join(", "); }
 function katZahl(){ const q=S.q.trim(), k=S.kat; S.kat=""; const l=gefiltert(); S.kat=k; const n={}; l.forEach(r=>n[r.kategorie]=(n[r.kategorie]||0)+1); return {n, gesamt:l.length}; }
 function katKacheln(){
   const {n, gesamt} = katZahl();
@@ -494,7 +496,7 @@ function vRezept(id){
         <button class="icon-btn" title="Foto löschen" onclick="fotoLoeschen('${id}')">🗑</button>
       </div></div>`:""}
     <h1 style="margin-top:4px">${esc(r.name)}</h1>
-    <div class="row wrap" style="gap:6px;margin-bottom:6px">${diffBadge(r)}${r.mealprep?'<span class="badge">🥡 Mealprep</span>':""}<span class="muted small">${esc(katLabel(r.kategorie))}${r.zeit? " · "+fmtZeit(r.zeit):""}${r.zuletzt? " · zuletzt "+new Date(r.zuletzt).toLocaleDateString("de-DE"):""}</span></div>
+    <div class="row wrap" style="gap:6px;margin-bottom:6px">${r.quelle?`<span class="badge" style="cursor:pointer" onclick="S.filter={fg:true};S.kat='';store.set('filter',S.filter);go('#/entdecken')">📗 ${esc(r.quelle)}</span>`:""}${diffBadge(r)}${r.mealprep?'<span class="badge">🥡 Mealprep</span>':""}<span class="muted small">${esc(katLabel(r.kategorie))}${r.zeit? " · "+fmtZeit(r.zeit):""}${r.zuletzt? " · zuletzt "+new Date(r.zuletzt).toLocaleDateString("de-DE"):""}</span></div>
     <div class="row" style="margin:14px 0 6px">
       <button class="btn primary" style="flex:1" ${r.schritte.length?"":"disabled"} onclick="go('#/kochen/${id}')">👩‍🍳 Kochen starten</button>
       <label class="btn" style="display:inline-flex;align-items:center;gap:6px">📷 Foto<input type="file" accept="image/*" hidden onchange="fotoHoch('${id}', this)"></label>
@@ -507,7 +509,7 @@ function vRezept(id){
     <p class="muted small" style="margin:4px 0 8px">${p} Portion${p===1?"":"en"}${r.portionen? "" : " (Grundmenge geschätzt)"}</p>
     <div class="panel">${zutatenListe(r, fak, true)}</div>
     ${r.schritte.length? `<h2>Zubereitung</h2><ol class="steps">${r.schritte.map(s=>`<li><span>${esc(s.t)}${s.s?` <span class="badge amber">⏱ ${dauerText(s.s)}</span>`:""}</span></li>`).join("")}</ol>`:""}
-    ${r.rezepttext? `<details style="margin-top:18px"><summary>Originaltext aus Asana</summary><div class="panel"><pre class="raw">${linkify(esc(r.rezepttext))}</pre></div></details>`:""}
+    ${r.rezepttext? `<details style="margin-top:18px"><summary>${r.quelle?"Quelle":"Originaltext aus Asana"}</summary><div class="panel"><pre class="raw">${linkify(esc(r.rezepttext))}</pre></div></details>`:""}
     ${r.asana? `<p class="small" style="margin-top:14px"><a href="${esc(r.asana)}" target="_blank" rel="noopener">In Asana öffnen</a></p>`:""}
     <div style="height:20px"></div></div>`;
 }
