@@ -341,10 +341,7 @@ function gefiltert(){
     if(ohne.includes(r.quelle)) return false;
     if(f.mealprep && !r.mealprep) return false;
     if(f.fav && !r.favorit) return false;
-    if(f.schnell && !(r.zeit && r.zeit<=30)) return false;
-    if(f.einfach && r.schwierigkeit!=="einfach") return false;
     if(f.haupt && !HAUPT.includes(r.kategorie)) return false;
-    if(f.foto && !(r.fotos&&r.fotos.length)) return false;
     if(q){ const hay=(r.name+" "+r.kategorie+" "+katLabel(r.kategorie)+" "+r.hauptzutaten.join(" ")+" "+r.zutaten.map(z=>z.z).join(" ")).toLowerCase(); if(!q.split(/\s+/).every(w=>hay.includes(w))) return false; }
     return true;
   });
@@ -363,7 +360,7 @@ function vEntdecken(){
     <input class="search" placeholder="Suchen: Name, Zutat oder Kategorie …" value="${esc(S.q)}" oninput="S.q=this.value;upd()" id="q">
     <div class="sect-h"><span>Kategorien</span>${S.kat?`<button class="btn ghost small" style="padding:4px 0" onclick="katWahl('')">Alle zeigen</button>`:""}</div>
     <div class="kats" id="kats">${katKacheln()}</div>
-    <div class="chips" style="margin-top:4px">${filterListe().sort((x,y)=>(!!f[y[0]])-(!!f[x[0]])).map(([k,l])=>ch(k,l)).join("")}</div>
+    <div class="chips" style="margin-top:4px">${filterListe().sort((x,y)=>(y[0]==="fav")-(x[0]==="fav") || (!!f[y[0]])-(!!f[x[0]])).map(([k,l])=>ch(k,l)).join("")}</div>
     <button class="surprise" style="margin:6px 0 14px;padding:12px 14px" onclick="zfStart()"><div class="big" style="width:44px;height:44px;font-size:26px">🎲</div><div><b>Überrasch mich</b><span>Art des Gerichts & Wunschzutaten wählen</span></div></button>
     <div class="row" style="margin:0 0 8px;min-height:32px" id="zaehler">${zaehlerHtml(liste)}</div>
     <div id="liste">${listeHtml(liste)}</div>`;
@@ -373,12 +370,13 @@ const FG="The Feel Good Cookbook";
 const QUELLE_ICON = {[FG]:"📗","Plantbaes":"🌱","Instagram":"📱","YouTube":"▶️"};
 const quelleIcon = q => QUELLE_ICON[q] || "🔖";
 const QUELLE_MIN = 1; // eigener Filter erst ab so vielen Rezepten
-function filterListe(){ const n={}; S.rezepte.forEach(r=>{ if(r.quelle) n[r.quelle]=(n[r.quelle]||0)+1; }); const qs=Object.keys(n).filter(q=>n[q]>=QUELLE_MIN || S.filter["q:"+q]).sort((a,b)=>n[b]-n[a] || a.localeCompare(b,"de")); return [...qs.map(q=>["q:"+q, quelleIcon(q)+" "+q]), ...FILTER]; }
+function filterListe(){ const n={}; S.rezepte.forEach(r=>{ if(r.quelle) n[r.quelle]=(n[r.quelle]||0)+1; }); const qs=Object.keys(n).filter(q=>n[q]>=QUELLE_MIN || S.filter["q:"+q]).sort((a,b)=>n[b]-n[a] || a.localeCompare(b,"de")); return [["fav","❤️ Favoriten"], ...(S.filter.mealprep?[["mealprep","🥡 Mealprep"]]:[]), ...qs.map(q=>["q:"+q, quelleIcon(q)+" "+q])]; }
 function quelleZeigen(q){ S.filter={["q:"+q]:true}; S.kat=""; store.set("filter",S.filter); go("#/entdecken"); }
-const FILTER = [["mealprep","🥡 Mealprep"],["fav","❤️ Favoriten"],["schnell","≤ 30 Min."],["einfach","einfach"],["foto","📷 mit Foto"]];
+// Mealprep hat keinen festen Chip mehr, erscheint aber, solange der Wochenplan („Mealprep Montag“) danach filtert
+if(S.filter && ["mealprep","schnell","einfach","foto"].some(k=>k in S.filter)){ ["mealprep","schnell","einfach","foto"].forEach(k=>delete S.filter[k]); store.set("filter", S.filter); }
 if(S.filter && "fg" in S.filter){ if(S.filter.fg) S.filter["q:"+FG]=true; delete S.filter.fg; store.set("filter", S.filter); }
 if(S.filter && S.filter.haupt){ delete S.filter.haupt; store.set("filter", S.filter); }
-function filterText(){ const n={mealprep:"Mealprep",fav:"Favoriten",schnell:"≤ 30 Min.",einfach:"einfach",foto:"mit Foto"}; return filterListe().filter(([k])=>S.filter[k]).map(([k])=>n[k]||(S.filter[k]==="aus"?"ohne ":"")+k.slice(2)).join(", "); }
+function filterText(){ const n={mealprep:"Mealprep",fav:"Favoriten"}; return filterListe().filter(([k])=>S.filter[k]).map(([k])=>n[k]||(S.filter[k]==="aus"?"ohne ":"")+k.slice(2)).join(", "); }
 function katZahl(){ const q=S.q.trim(), k=S.kat; S.kat=""; const l=gefiltert(); S.kat=k; const n={}; l.forEach(r=>n[r.kategorie]=(n[r.kategorie]||0)+1); return {n, gesamt:l.length}; }
 function katKacheln(){
   const {n, gesamt} = katZahl();
