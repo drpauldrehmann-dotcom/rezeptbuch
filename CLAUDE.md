@@ -1,0 +1,30 @@
+# Rezeptbuch-App – Hinweise für Claude
+
+Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bildschirm) und im Browser.
+
+## Aufbau
+- **Alles in `index.html`**: HTML, CSS und JavaScript in einer Datei, ohne Build-Schritt und ohne Abhängigkeiten.
+- **Hosting**: GitHub Pages, Branch `main` → https://drpauldrehmann-dotcom.github.io/rezeptbuch/ (1–2 Minuten nach dem Push live).
+- **Daten**: Airtable-Base „Rezepte“ (`appwUJV4qQjeuMXMn`, Tabelle `tblp02TkltkY1cmgD`). Die App spricht Airtable nicht direkt an, sondern über eine n8n-Schnittstelle (Konstante `API` in `index.html`).
+- **Zugang**: Die App fragt beim ersten Start nach einem Zugangsschlüssel und speichert ihn nur im Browser (`localStorage`). Der Schlüssel gehört **nie** in den Code oder ins Repo.
+
+## Schnittstelle (n8n, verwaltet von Paul)
+`POST API` mit Formularfeld `payload` = JSON `{key, aktion, …}`. Aktionen:
+- `liste` → `{ok, rezepte:[{id, name, kategorie, zeit, schwierigkeit, portionen, mealprep, favorit, zuletzt, geplant, geplantPortionen, hauptzutaten[], zutaten[], schritte[], fotos[{id,url,voll}], rezepttext, asana, quelle}]}`
+- `speichern` → `{records:[{id?, fields:{…}}]}`; erlaubte Felder: Favorit, Zuletzt gekocht, Geplant, Geplante Portionen, Name, Kategorie, Zubereitungszeit (Min.), Schwierigkeit, Portionen, Mealprep, Zutaten (JSON), Schritte (JSON), Hauptzutaten, Quelle, Asana-Link, Rezept, Foto (Liste von Anhang-IDs). Ohne `id` = neues Rezept (Upsert über Name).
+- `foto` → `{id, daten (base64), mime, dateiname}` lädt ein Foto ins Feld Foto.
+- `einkauf` → `{artikel:[…]}` schreibt in Pauls Microsoft-To-Do-Liste „Einkaufsliste“.
+
+**Neue Felder oder Aktionen** brauchen eine Änderung am n8n-Workflow „Rezeptbuch – App-Schnittstelle“. Den ändert nur Pauls Claude – in der App dann nicht einfach neue Felder voraussetzen, sondern kurz absprechen.
+
+## Datenformat
+- `zutaten`: `[{m: Zahl|null, e: Einheit, z: Zutat, n?: Notiz, g?: Gruppe, v?: 1 (Vorrat)}]`
+- `schritte`: `[{t: Text, s?: Timer in Sekunden}]`
+- Kategorien und Reihenfolge: `KAT_ORDER` (= Abschnitte im Asana-Projekt „Rezepte“). `quelle` = „The Feel Good Cookbook“ für Rezepte aus den Feel-Good-Büchern.
+
+## Arbeiten am Code
+- Vor jeder Änderung `git pull` – Paul und Svenja (bzw. ihre Claudes) arbeiten beide am Repo.
+- Kleine, gezielte Änderungen; bestehende Funktionen (Kategorien-Kacheln, Filter, Kochmodus, Wochenplan, Einkaufskorb, Fotos, Bearbeiten, Hell/Dunkel) nicht versehentlich entfernen.
+- Vor dem Push testen: Syntax (`node -e` mit `new Function(...)` auf den letzten `<script>`-Block) und im Headless-Browser (Playwright) mit lokalem Server (`python3 -m http.server`). Die Schnittstelle ist aus einer Sandbox oft nicht erreichbar – dann `fetch` auf `API` mocken (z. B. `page.route`) mit Beispieldaten im obigen Format.
+- Handy zuerst: Layout auf 390 px Breite prüfen.
+- Commit-Nachricht auf Deutsch, kurz, was sich für die Nutzer ändert.
