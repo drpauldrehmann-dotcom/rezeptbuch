@@ -337,8 +337,8 @@ function gefiltert(){
   const qs = qk.filter(k=>f[k]!=="aus").map(k=>k.slice(2)), ohne = qk.filter(k=>f[k]==="aus").map(k=>k.slice(2));
   return S.rezepte.filter(r => {
     if(S.kat && r.kategorie!==S.kat) return false;
-    if(qs.length && !qs.includes(r.quelle)) return false;
-    if(ohne.includes(r.quelle)) return false;
+    if(qs.length && !qs.includes(r.quelle||"")) return false;
+    if(ohne.includes(r.quelle||"")) return false;
     if(f.mealprep && !r.mealprep) return false;
     if(f.fav && !r.favorit) return false;
     if(f.haupt && !HAUPT.includes(r.kategorie)) return false;
@@ -366,17 +366,21 @@ function vEntdecken(){
     <div id="liste">${listeHtml(liste)}</div>`;
 }
 const FG="The Feel Good Cookbook";
-// Quellen-Filter entstehen automatisch aus dem Feld „Quelle“ der geladenen Rezepte
 const QUELLE_ICON = {[FG]:"📗","Plantbaes":"🌱","Instagram":"📱","YouTube":"▶️"};
 const quelleIcon = q => QUELLE_ICON[q] || "🔖";
-const QUELLE_MIN = 1; // eigener Filter erst ab so vielen Rezepten
-function filterListe(){ const n={}; S.rezepte.forEach(r=>{ if(r.quelle) n[r.quelle]=(n[r.quelle]||0)+1; }); const qs=Object.keys(n).filter(q=>n[q]>=QUELLE_MIN || S.filter["q:"+q]).sort((a,b)=>n[b]-n[a] || a.localeCompare(b,"de")); return [["fav","❤️ Favoriten"], ...(S.filter.mealprep?[["mealprep","🥡 Mealprep"]]:[]), ...qs.map(q=>["q:"+q, quelleIcon(q)+" "+q])]; }
+// Quellen mit festem Filter-Chip, in dieser Reihenfolge (von Svenja ausgewählt). "" = Rezepte ohne Quelle.
+// Andere Quellen bekommen nur einen Chip, solange nach ihnen gefiltert wird (Antippen der Quelle im Rezept).
+const FILTER_QUELLEN = [FG,"Instagram","Plantbaes","Evakerk","Zucker&Jagdwurst","HelloFresh","Reset by Caroline",""];
+function filterListe(){
+  const aktiv=Object.keys(S.filter).filter(k=>S.filter[k] && k.startsWith("q:")).map(k=>k.slice(2)).filter(q=>!FILTER_QUELLEN.includes(q));
+  return [["fav","❤️ Favoriten"], ...(S.filter.mealprep?[["mealprep","🥡 Mealprep"]]:[]), ...[...FILTER_QUELLEN,...aktiv].map(q=>["q:"+q, q? quelleIcon(q)+" "+q : "📝 Ohne Quelle"])];
+}
 function quelleZeigen(q){ S.filter={["q:"+q]:true}; S.kat=""; store.set("filter",S.filter); go("#/entdecken"); }
 // Mealprep hat keinen festen Chip mehr, erscheint aber, solange der Wochenplan („Mealprep Montag“) danach filtert
 if(S.filter && ["mealprep","schnell","einfach","foto"].some(k=>k in S.filter)){ ["mealprep","schnell","einfach","foto"].forEach(k=>delete S.filter[k]); store.set("filter", S.filter); }
 if(S.filter && "fg" in S.filter){ if(S.filter.fg) S.filter["q:"+FG]=true; delete S.filter.fg; store.set("filter", S.filter); }
 if(S.filter && S.filter.haupt){ delete S.filter.haupt; store.set("filter", S.filter); }
-function filterText(){ const n={mealprep:"Mealprep",fav:"Favoriten"}; return filterListe().filter(([k])=>S.filter[k]).map(([k])=>n[k]||(S.filter[k]==="aus"?"ohne ":"")+k.slice(2)).join(", "); }
+function filterText(){ const n={mealprep:"Mealprep",fav:"Favoriten","q:":S.filter["q:"]==="aus"?"nur mit Quelle":"ohne Quelle"}; return filterListe().filter(([k])=>S.filter[k]).map(([k])=>n[k]||(S.filter[k]==="aus"?"ohne ":"")+k.slice(2)).join(", "); }
 function katZahl(){ const q=S.q.trim(), k=S.kat; S.kat=""; const l=gefiltert(); S.kat=k; const n={}; l.forEach(r=>n[r.kategorie]=(n[r.kategorie]||0)+1); return {n, gesamt:l.length}; }
 function katKacheln(){
   const {n, gesamt} = katZahl();
