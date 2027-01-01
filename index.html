@@ -344,8 +344,10 @@ function gefiltert(){
     if(f.haupt && !HAUPT.includes(r.kategorie)) return false;
     if(q){ const hay=(r.name+" "+r.kategorie+" "+katLabel(r.kategorie)+" "+r.hauptzutaten.join(" ")+" "+r.zutaten.map(z=>z.z).join(" ")).toLowerCase(); if(!q.split(/\s+/).every(w=>hay.includes(w))) return false; }
     return true;
-  });
+  }).sort((a,b)=>rang(b)-rang(a));
 }
+// Reihenfolge: Favoriten mit Foto → Favoriten → mit Foto → Rest (innerhalb bleibt die bisherige Reihenfolge)
+function rang(r){ return (r.favorit?2:0) + (r.fotos&&r.fotos.length?1:0); }
 function karte(r){
   return `<button class="card" onclick="go('#/rezept/${r.id}')">
     <div class="pic" style="${picStyle(r)}">${picEmoji(r)}${r.favorit? '<span class="fav">❤️</span>':""}${r.geplant? `<span class="plan badge">${esc(r.geplant==="Mealprep Montag"?"Mealprep":r.geplant)}</span>`:""}</div>
