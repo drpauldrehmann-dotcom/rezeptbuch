@@ -329,7 +329,7 @@ html.dark .seg button.on{background:var(--accent);color:var(--accent-ink)}
 "use strict";
 const API = "https://n8n-assistent.srv1839791.hstgr.cloud/webhook/rezeptbuch-4bc2aa85-06df-4384-a522-007597e6dcd6";
 const HAUPT = ["Teig/Wraps","Quinoa, Bulgur & Co","Kartoffeln","Pasta","Asiatisch","Reis","Suppen/Eintopf","Salate","Testen!!","Grillen"];
-const KAT_ORDER = ["BLW", "Kartoffeln", "Pasta", "Asiatisch", "Reis", "Suppen/Eintopf", "Teig/Wraps", "Salate", "Quinoa, Bulgur & Co", "Backen", "Snacks", "Breakfast", "Desserts", "Grillen", "Brötchen/Brot", "Ninja Creami", "Plätzchen", "Beilagen"];
+const KAT_ORDER = ["BLW", "Kartoffeln", "Pasta", "Asiatisch", "Reis", "Suppen/Eintopf", "Teig/Wraps", "Salate", "Quinoa, Bulgur & Co", "Backen", "Snacks", "Breakfast", "Desserts", "Grillen", "Brötchen/Brot", "Ninja Creami", "Plätzchen", "Beilagen", "Aufstriche"];
 const KAT_LABEL = {"BLW":"Baby (BLW)"};
 function katLabel(k){ return KAT_LABEL[k] || k || "Ohne Kategorie"; }
 function katSort(a,b){ const ia=KAT_ORDER.indexOf(a), ib=KAT_ORDER.indexOf(b); return (ia<0?999:ia)-(ib<0?999:ib) || String(a).localeCompare(String(b),"de"); }
@@ -355,6 +355,7 @@ const SYM = {
   eis:'<path d="M7.500 11 12 21l4.500-10M6.500 11h11M7 11a5 5 0 1 1 10 0"/>',
   keks:'<circle cx="12" cy="12" r="8.500"/><path d="M9 9h.01M14.500 8.500h.01M12 12.500h.01M8.500 14.500h.01M15.500 14h.01M12 16.500h.01"/>',
   karotte:'<path d="M14.500 9.500c2 2 .5 4-1.500 5.500L5 20l5-8c1.500-2 2.500-4 4.500-2.500zM14.500 9.500 19 5M14.500 9.500c0-2 .5-4 2-5.500M14.500 9.500c2 0 4-.5 5.500-2M9 14l1.500 1.500"/>',
+  glas:'<path d="M8 4h8v3.500H8zM8.500 7.500C6.800 8.300 6 9.500 6 11v6.500A2.500 2.500 0 0 0 8.500 20h7a2.500 2.500 0 0 0 2.500-2.500V11c0-1.500-.8-2.700-2.500-3.500M6 12.500h12M6 16.500h12"/>',
   uhr:'<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
   hut:'<path d="M7 14.500A4 4 0 1 1 8.500 7a4 4 0 0 1 7 0A4 4 0 1 1 17 14.500V20H7zM7 17h10"/>',
   wurf:'<rect x="4" y="4" width="16" height="16" rx="4"/><path d="M9 9h.01M15 15h.01M12 12h.01"/>',
@@ -376,7 +377,7 @@ const SYM = {
   herz:'<path d="M12 20 4.600 12.600a4.800 4.800 0 0 1 6.800-6.800l.6.6.6-.6a4.800 4.800 0 0 1 6.800 6.800z"/>'
 };
 function sym(n, s=20, voll=false){ return `<svg class="sym" width="${s}" height="${s}" viewBox="0 0 24 24" fill="${voll?"currentColor":"none"}" stroke="currentColor" stroke-width="${s>40?1.3:1.9}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SYM[n]||SYM.alle}</svg>`; }
-const KAT_SYM = {"BLW":"baby","Plätzchen":"keks","Beilagen":"karotte","Teig/Wraps":"wrap","Quinoa, Bulgur & Co":"schuessel","Kartoffeln":"kartoffel","Pasta":"pasta","Asiatisch":"staebchen","Reis":"reis","Suppen/Eintopf":"suppe","Salate":"salat","Testen!!":"testen","Backen":"backen","Snacks":"riegel","Breakfast":"tasse","Desserts":"dessert","Grillen":"feuer","Brötchen/Brot":"brot","Ninja Creami":"eis"};
+const KAT_SYM = {"BLW":"baby","Plätzchen":"keks","Beilagen":"karotte","Teig/Wraps":"wrap","Quinoa, Bulgur & Co":"schuessel","Kartoffeln":"kartoffel","Pasta":"pasta","Asiatisch":"staebchen","Reis":"reis","Suppen/Eintopf":"suppe","Salate":"salat","Testen!!":"testen","Backen":"backen","Snacks":"riegel","Breakfast":"tasse","Desserts":"dessert","Grillen":"feuer","Brötchen/Brot":"brot","Ninja Creami":"eis","Aufstriche":"glas"};
 const TAGE = ["Montag","Dienstag","Mittwoch","Donnerstag","Freitag","Samstag","Sonntag"];
 function tagHeute(){ return TAGE[(new Date().getDay()+6)%7]; }
 // Früher gab es den Platz „Mealprep Montag“; solche Einträge gelten jetzt als Montag
