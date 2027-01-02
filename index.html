@@ -114,7 +114,6 @@ pre.raw{white-space:pre-wrap;font:14px/1.55 inherit;margin:10px 0}
 .plan-item{display:flex;gap:12px;align-items:center;background:color-mix(in srgb,var(--ink) 3.5%,transparent);border-radius:16px;padding:8px;margin-bottom:8px}
 .plan-item .pp{width:56px;height:56px;border-radius:12px;flex:none;display:flex;align-items:center;justify-content:center;font-size:26px;background-size:cover;background-position:center}
 .plan-item .t{font-weight:700;font-size:15px;line-height:1.25;letter-spacing:-.01em}
-.plan-item .stepper{box-shadow:none;background:var(--card)}
 .plan-item .icon-btn{box-shadow:none;width:36px;height:36px;font-size:14px;color:var(--muted)}
 .check{display:flex;gap:12px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line2)}
 .check:last-child{border-bottom:0}
@@ -263,10 +262,12 @@ a{color:var(--title)}
 .stepper button{border-radius:50%;background:var(--soft);color:var(--ink);line-height:1}
 .stepper button:last-child{background:var(--accent);color:var(--accent-ink)}
 .stepper span{min-width:32px;font-weight:700}
-.plan-item .stepper{background:none}
-.plan-item .stepper button{width:32px;height:32px;font-size:18px}
-.plan-item .stepper span{min-width:26px}
-.plan-item{background:var(--bg)}
+.plan-item{background:var(--bg);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.plan-item .icon-btn{width:42px;height:42px;flex:none}
+.plan-item.quelle{opacity:.3}
+.plan-item.gezogen{position:fixed;z-index:60;margin:0;pointer-events:none;background:var(--card);border:1px solid var(--title);box-shadow:0 14px 34px rgba(0,0,0,.28);will-change:transform}
+.slot.ziel{outline:2px solid var(--title);outline-offset:-1px}
+body.zieht{user-select:none;-webkit-user-select:none;cursor:grabbing}
 .plan-item .pp{color:var(--title)}
 .plan-item .t,.slot h3{font-weight:600}
 .panel,.slot{border:1px solid var(--line)}
@@ -1259,18 +1260,75 @@ setInterval(()=>{ let neu=false; for(const t of S.timers){ if(!t.done && Date.no
 function vPlan(){
   const geplant = S.rezepte.filter(r=>r.geplant);
   return `<div class="row"><h1 style="flex:1">Wochenplan</h1>${geplant.length?`<button class="btn ghost" onclick="planLeeren()">Leeren</button>`:""}</div>
-  <p class="muted" style="margin-top:-4px">Gilt für euch beide – Änderungen sieht der andere beim nächsten Öffnen.</p>
+  <p class="muted" style="margin-top:-4px">Gilt für euch beide – Änderungen sieht der andere beim nächsten Öffnen.${geplant.length?" Rezept gedrückt halten, um es auf einen anderen Tag zu ziehen.":""}</p>
   ${TAGE.map(k=>{ const items=geplant.filter(r=>r.geplant===k), h=k===tagHeute();
-    return `<div class="slot ${h?"heute":""}" id="tag-${k}"><div class="head"><h3>${k}</h3>${h?'<span class="badge">Heute</span>':""}<span class="spacer"></span><button class="btn" onclick="vorschlag('${k}')">${sym("wurf",18)} Vorschlag</button></div>
-    ${items.map(r=>`<div class="plan-item"><div class="pp" style="${picStyle(r)}" onclick="go('#/rezept/${r.id}')">${picSym(r,28)}</div>
+    return `<div class="slot ${h?"heute":""}" id="tag-${k}" data-tag="${k}"><div class="head"><h3>${k}</h3>${h?'<span class="badge">Heute</span>':""}<span class="spacer"></span><button class="btn" onclick="vorschlag('${k}')">${sym("wurf",18)} Vorschlag</button></div>
+    ${items.map(r=>`<div class="plan-item" data-id="${r.id}"><div class="pp" style="${picStyle(r)}" onclick="go('#/rezept/${r.id}')">${picSym(r,28)}</div>
       <div style="flex:1;min-width:0" onclick="go('#/rezept/${r.id}')"><div class="t">${esc(r.name)}</div><div class="muted small">${[zeitText(r.zeit), r.schwierigkeit].filter(Boolean).join(" · ")}</div><button class="btn ghost small" title="Zutaten in den Einkaufskorb" style="padding:4px 0;margin-top:2px;white-space:nowrap" onclick="event.stopPropagation();korbSheet('${r.id}')">${S.korb.some(k=>k.id===r.id)?"✓ im Korb":"In den Korb"}</button></div>
-      <div style="text-align:center"><div class="stepper"><button onclick="pport('${r.id}',-1)">−</button><span>${r.geplantPortionen||r.portionen||2}</span><button onclick="pport('${r.id}',1)">+</button></div><div class="muted small">Port.</div></div>
-      <button class="icon-btn" onclick="planen('${r.id}',null)">✕</button></div>`).join("") || `<div class="muted small" style="padding:6px 2px">Noch nichts geplant.</div>`}
+      <button class="icon-btn" title="Aus dem Plan nehmen" aria-label="${esc(r.name)} aus dem Plan nehmen" onclick="planen('${r.id}',null)">${sym("muell",20)}</button></div>`).join("") || `<div class="muted small" style="padding:6px 2px">Noch nichts geplant.</div>`}
     <button class="btn ghost" onclick="S.filter={};S.kat='';store.set('filter',S.filter);go('#/entdecken')">＋ Rezept aussuchen</button></div>`; }).join("")}
   ${geplant.length? `<p class="muted small" style="margin:18px 2px 0">„In den Korb“: auswählen, was noch fehlt – nur das kommt in den Einkaufskorb.</p>`:""}
   ${S.korb.length? `<button class="btn primary block" style="margin-top:12px" onclick="go('#/einkauf')">Zum Einkaufskorb</button>`:""}`;
 }
-function pport(id,d){ const r=byId(id); speichern([{id, fields:{"Geplante Portionen": Math.max(1,(r.geplantPortionen||r.portionen||2)+d)}}]); }
+// Gedrückt halten und auf einen anderen Tag ziehen
+(function(){
+  let w=null, z=null, sperre=0; // w = wartet auf langes Drücken, z = wird gezogen
+  const los=()=>{ if(w){ clearTimeout(w.t); w=null; } };
+  function start(e, x, y){
+    los(); if(z) return;
+    const el=e.target.closest && e.target.closest(".plan-item[data-id]"); if(!el || e.target.closest("button")) return;
+    w={ el, x, y, t:setTimeout(()=>{ const a=w; w=null; if(a && a.el.isConnected) greifen(a); }, 400) };
+  }
+  function greifen(a){
+    const b=a.el.getBoundingClientRect(), g=a.el.cloneNode(true);
+    g.classList.add("gezogen"); g.style.width=b.width+"px"; g.style.left=b.left+"px"; g.style.top=b.top+"px";
+    document.body.appendChild(g); a.el.classList.add("quelle"); document.body.classList.add("zieht");
+    z={ id:a.el.dataset.id, g, x0:a.x, y0:a.y, x:a.x, y:a.y, tag:null, raf:0 };
+    if(navigator.vibrate) navigator.vibrate(15);
+    ziel(); rollen();
+  }
+  function ziel(){
+    const unten=$("#tabbar").getBoundingClientRect().top||innerHeight, y=Math.max(0, Math.min(z.y, unten-1));
+    let best=null, abst=1e9;
+    document.querySelectorAll(".slot[data-tag]").forEach(n=>{ const b=n.getBoundingClientRect(), d=y<b.top? b.top-y : y>b.bottom? y-b.bottom : 0; if(d<abst){ abst=d; best=n; } });
+    document.querySelectorAll(".slot.ziel").forEach(n=>{ if(n!==best) n.classList.remove("ziel"); });
+    if(best) best.classList.add("ziel"); z.tag=best? best.dataset.tag : null;
+    z.g.style.transform=`translate(${(z.x-z.x0)*.25}px,${z.y-z.y0}px) scale(1.03)`;
+  }
+  function rollen(){ // am oberen und unteren Rand läuft die Seite mit
+    if(!z) return;
+    const oben=120, unten=($("#tabbar").getBoundingClientRect().top||innerHeight)-90;
+    const v= z.y<oben? -Math.min(14,(oben-z.y)/6) : z.y>unten? Math.min(14,(z.y-unten)/6) : 0;
+    if(v){ window.scrollBy(0,v); ziel(); }
+    z.raf=requestAnimationFrame(rollen);
+  }
+  function zug(e, x, y){
+    if(w && Math.hypot(x-w.x, y-w.y)>10) los();
+    if(!z) return;
+    if(e.cancelable) e.preventDefault();
+    z.x=x; z.y=y; ziel();
+  }
+  function ende(e, ablegen){
+    los(); if(!z) return;
+    const a=z; z=null; cancelAnimationFrame(a.raf); sperre=Date.now()+400;
+    if(e && e.cancelable) e.preventDefault();
+    a.g.remove(); document.body.classList.remove("zieht");
+    document.querySelectorAll(".slot.ziel,.plan-item.quelle").forEach(n=>n.classList.remove("ziel","quelle"));
+    const r=byId(a.id);
+    if(ablegen && r && a.tag && r.geplant!==a.tag){ speichern([{id:r.id, fields:{"Geplant":a.tag}}]); toast("Auf "+a.tag+" verschoben."); }
+  }
+  document.addEventListener("touchstart", e=>{ if(e.touches.length>1){ ende(null,false); return; } start(e, e.touches[0].clientX, e.touches[0].clientY); }, {passive:true});
+  document.addEventListener("touchmove", e=>zug(e, e.touches[0].clientX, e.touches[0].clientY), {passive:false});
+  document.addEventListener("touchend", e=>ende(e,true), {passive:false});
+  document.addEventListener("touchcancel", ()=>ende(null,false));
+  let finger=0; document.addEventListener("touchstart", ()=>{ finger=Date.now(); }, {passive:true});
+  document.addEventListener("mousedown", e=>{ if(!e.button && Date.now()-finger>1500) start(e, e.clientX, e.clientY); });
+  document.addEventListener("mousemove", e=>{ if(Date.now()-finger>1500) zug(e, e.clientX, e.clientY); });
+  document.addEventListener("mouseup", e=>{ if(Date.now()-finger>1500) ende(e,true); });
+  window.addEventListener("blur", ()=>ende(null,false)); window.addEventListener("hashchange", ()=>ende(null,false));
+  document.addEventListener("click", e=>{ if(Date.now()<sperre){ sperre=0; e.preventDefault(); e.stopPropagation(); } }, true);
+  document.addEventListener("contextmenu", e=>{ if(e.target.closest && e.target.closest(".plan-item[data-id]")) e.preventDefault(); });
+})();
 function planLeeren(){ if(!confirm("Wochenplan leeren?")) return; speichern(S.rezepte.filter(r=>r.geplant).map(r=>({id:r.id, fields:{"Geplant":null,"Geplante Portionen":null}}))); S.haken=new Set(); store.set("haken",[]); }
 function vorschlag(slot){
   const pool = S.rezepte.filter(r => !r.geplant && r.schritte.length && HAUPT.includes(r.kategorie) && tageSeit(r.zuletzt)>21);
