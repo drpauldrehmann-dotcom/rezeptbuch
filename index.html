@@ -654,7 +654,7 @@ function vEntdecken(){
 const FG="The Feel Good Cookbook";
 // Quellen mit festem Filter-Chip, in dieser Reihenfolge (von Svenja ausgewählt). "" = Rezepte ohne Quelle.
 // Andere Quellen bekommen nur einen Chip, solange nach ihnen gefiltert wird (Antippen der Quelle im Rezept).
-const FILTER_QUELLEN = ["HelloFresh","Plantbaes",FG,"Instagram","Evakerk","Zucker&Jagdwurst","Reset by Caroline",""];
+const FILTER_QUELLEN = ["HelloFresh","Plantbaes",FG,"Instagram","Evakerk","Zucker&Jagdwurst","Reset by Caroline","Knuspr",""];
 function filterListe(){
   const aktiv=Object.keys(S.filter).filter(k=>S.filter[k] && k.startsWith("q:")).map(k=>k.slice(2)).filter(q=>!FILTER_QUELLEN.includes(q));
   return [["fav","Favoriten"], ...[...FILTER_QUELLEN,...aktiv].map(q=>["q:"+q, q || "Ohne Quelle"])];
