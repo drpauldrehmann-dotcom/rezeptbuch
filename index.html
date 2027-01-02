@@ -228,6 +228,9 @@ a{color:var(--title)}
 .next .wahl .an{background:var(--accent);color:var(--accent-ink)}
 .next .art{font-size:14px;font-weight:600;color:var(--hero-s);margin-top:5px}
 .next.leer .art{color:var(--muted)}
+.next:not(.leer) .wahl{left:20px}
+.next:not(.leer) .wahl .an{background:var(--pill);color:var(--pill-t)}
+.next .wahl svg{vertical-align:-3px}
 .btn.planbtn{display:flex;align-items:center;justify-content:center;gap:9px;height:52px;font-size:16px}
 .btn.planbtn.an{background:var(--accent-soft);border-color:transparent;color:var(--title);justify-content:flex-start}
 .planbtn .aend{margin-left:auto;font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
@@ -625,12 +628,13 @@ function andererVorschlag(datum, id){
 }
 function wochenKarten(){
   const h=TAGE.indexOf(tagHeute()), weg=new Set();
-  const karte=(r,d,tag,wann,vor)=>{ const f=r.fotos&&r.fotos[0];
-    return `<div class="next ${vor?"leer":""}" data-tag="${d}" data-k="${tag}${vor?"":r.id}"><button class="ganz" aria-label="${esc(r.name)} ansehen" onclick="go('#/rezept/${r.id}')"></button><div class="wann">${wann}</div><div class="was">${esc(r.name)}</div><div class="art">${vor?"Vorschlag":"Geplant"}</div><div class="rund ${f?"foto":""}" ${f?`style="background-image:url('${esc(f.url)}')"`:""}>${f?"":sym(KAT_SYM[r.kategorie],76)}</div>${vor? `<div class="wahl"><button class="an" onclick="planen('${r.id}','${tag}')">Einplanen</button><button onclick="andererVorschlag('${vor}','${r.id}')">Anderer Vorschlag</button></div>` : `<span class="los">Zum Rezept ${sym("pfeil",18)}</span>`}</div>`; };
+  const karte=(r,d,tag,wann,vor,fertig)=>{ const f=r.fotos&&r.fotos[0];
+    return `<div class="next ${vor?"leer":""}" data-tag="${d}" data-k="${tag}${vor?"":r.id}"><button class="ganz" aria-label="${esc(r.name)} ansehen" onclick="go('#/rezept/${r.id}')"></button><div class="wann">${wann}</div><div class="was">${esc(r.name)}</div><div class="art">${vor?"Vorschlag":fertig?"Gekocht":"Geplant"}</div><div class="rund ${f?"foto":""}" ${f?`style="background-image:url('${esc(f.url)}')"`:""}>${f?"":sym(KAT_SYM[r.kategorie],76)}</div>${vor? `<div class="wahl"><button class="an" onclick="planen('${r.id}','${tag}')">Einplanen</button><button onclick="andererVorschlag('${vor}','${r.id}')">Anderer Vorschlag</button></div>` : d===0&&!fertig? `<div class="wahl"><button class="an" onclick="go('#/rezept/${r.id}')">Zum Rezept</button><button title="Als gekocht markieren und aus dem Plan nehmen" onclick="gekocht('${r.id}')">${sym("haken",16)} Gekocht</button></div>` : `<span class="los">Zum Rezept ${sym("pfeil",18)}</span>`}</div>`; };
   return `<div class="woche" id="woche" onscroll="wocheMerken()">${[-3,-2,-1,0,1,2,3].map(d=>{
     const tag=TAGE[(h+d+7)%7], wann=(d===0?"Heute, ":d===1?"Morgen, ":d===-1?"Gestern, ":"")+tag;
     const l=S.rezepte.filter(r=>r.geplant===tag);
     if(l.length) return l.map((r,i)=>karte(r,d,tag,wann+(l.length>1?` (${i+1} von ${l.length})`:""),false)).join("");
+    const gek=d===0 && S.rezepte.find(r=>(r.zuletzt||"").slice(0,10)===heute()); if(gek) return karte(gek,d,tag,wann,false,true);
     const dat=new Date(); dat.setDate(dat.getDate()+d); const ds=dat.getFullYear()+"-"+(dat.getMonth()+1)+"-"+dat.getDate()+"|"; const v=tagesVorschlag(ds, weg);
     if(v){ weg.add(v.id); return karte(v,d,tag,wann,ds); }
     return `<button class="next leer" data-tag="${d}" data-k="${tag}" onclick="go('#/plan/${tag}')"><div class="wann">${wann}</div><div class="was">Noch nichts geplant</div><span class="los">Etwas planen ${sym("pfeil",18)}</span><div class="rund">${sym("kalender",70)}</div></button>`;
