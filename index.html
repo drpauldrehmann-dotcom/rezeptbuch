@@ -1261,7 +1261,7 @@ function vPlan(){
   const geplant = S.rezepte.filter(r=>r.geplant);
   return `<div class="row"><h1 style="flex:1">Wochenplan</h1>${geplant.length?`<button class="btn ghost" onclick="planLeeren()">Leeren</button>`:""}</div>
   <p class="muted" style="margin-top:-4px">Gilt für euch beide – Änderungen sieht der andere beim nächsten Öffnen.${geplant.length?" Rezept gedrückt halten, um es auf einen anderen Tag zu ziehen.":""}</p>
-  ${TAGE.map(k=>{ const items=geplant.filter(r=>r.geplant===k), h=k===tagHeute();
+  ${[...TAGE.slice(TAGE.indexOf(tagHeute())),...TAGE.slice(0,TAGE.indexOf(tagHeute()))].map(k=>{ const items=geplant.filter(r=>r.geplant===k), h=k===tagHeute();
     return `<div class="slot ${h?"heute":""}" id="tag-${k}" data-tag="${k}"><div class="head"><h3>${k}</h3>${h?'<span class="badge">Heute</span>':""}<span class="spacer"></span><button class="btn" onclick="vorschlag('${k}')">${sym("wurf",18)} Vorschlag</button></div>
     ${items.map(r=>`<div class="plan-item" data-id="${r.id}"><div class="pp" style="${picStyle(r)}" onclick="go('#/rezept/${r.id}')">${picSym(r,28)}</div>
       <div style="flex:1;min-width:0" onclick="go('#/rezept/${r.id}')"><div class="t">${esc(r.name)}</div><div class="muted small">${[zeitText(r.zeit), r.schwierigkeit].filter(Boolean).join(" · ")}</div><button class="btn ghost small" title="Zutaten in den Einkaufskorb" style="padding:4px 0;margin-top:2px;white-space:nowrap" onclick="event.stopPropagation();korbSheet('${r.id}')">${S.korb.some(k=>k.id===r.id)?"✓ im Korb":"In den Korb"}</button></div>
