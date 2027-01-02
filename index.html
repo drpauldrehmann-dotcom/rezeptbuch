@@ -468,7 +468,9 @@ function themeSheet(){
   document.addEventListener("touchend", ende); document.addEventListener("touchcancel", ende);
 })();
 // ---------- Schnittstelle ----------
-async function api(aktion, daten={}){
+let apiOffen=0;
+async function api(aktion, daten={}){ apiOffen++; try { return await apiRuf(aktion, daten); } finally { apiOffen--; } }
+async function apiRuf(aktion, daten){
   const body = new URLSearchParams({ payload: JSON.stringify(Object.assign({ key: S.key, aktion }, daten)) });
   let res;
   try { res = await fetch(API, { method:"POST", body }); } catch(e){ throw new Error("Keine Verbindung zum Server."); }
@@ -645,7 +647,7 @@ function wocheStellen(){
 function vEntdecken(){
   const liste = gefiltert(); const f=S.filter;
   const ch = (k,l) => `<button class="${chipKlasse(k)}" data-f="${esc(k)}" aria-label="${esc(chipText(k,l))}" onclick="tog(${esc(JSON.stringify(k))},this)">${esc(l)}</button>`;
-  return `<div class="row" style="margin-bottom:12px"><h1 style="flex:1;margin:0;font-size:28px">Was kochen wir?</h1><button class="icon-btn" title="Darstellung" aria-label="Darstellung" onclick="themeSheet()">${themeIcon()}</button>${S.laden?'<span class="spin" style="margin:0 13px"></span>':`<button class="icon-btn" title="Aktualisieren" aria-label="Aktualisieren" onclick="laden()">${sym("neu")}</button>`}</div>
+  return `<div class="row" style="margin-bottom:12px"><h1 style="flex:1;margin:0;font-size:28px">Was kochen wir?</h1><button class="icon-btn" title="Darstellung" aria-label="Darstellung" onclick="themeSheet()">${themeIcon()}</button>${S.laden?'<span class="spin" style="margin:0 13px"></span>':`<button class="icon-btn" title="Aktualisieren" aria-label="Aktualisieren" onclick="laden();neueVersion()">${sym("neu")}</button>`}</div>
     <div class="row"><input class="search" placeholder="Name oder Zutat" aria-label="Rezepte suchen" value="${esc(S.q)}" oninput="S.q=this.value;upd()" id="q"><button class="icon-btn" style="width:50px;height:50px;flex:none" title="Überrasch mich" aria-label="Überrasch mich" onclick="zfStart()">${sym("wurf",23)}</button><button class="icon-btn voll" style="width:50px;height:50px;flex:none" title="Neues Rezept" aria-label="Neues Rezept" onclick="go('#/bearbeiten/neu')">${sym("plus",23)}</button></div>
     ${wochenKarten()}
     <div class="sect-h"><span>Kategorien</span>${S.kat?`<button class="btn ghost" style="padding:4px 0" onclick="katWahl('')">Alle zeigen</button>`:""}</div>
@@ -1509,9 +1511,32 @@ async function senden(){
   } catch(e){ toast(e.message==="Keine Verbindung zum Server."? "Microsoft To Do antwortet gerade nicht – bitte später nochmal senden." : "Senden fehlgeschlagen: "+e.message, 5000); b.disabled=false; b.textContent="Nochmal versuchen"; }
 }
 
+// ---------- Neue App-Version ----------
+// Beim Öffnen und Zurückkehren: liegt auf dem Server eine neuere index.html, lädt sich die App neu – nie beim Kochen, Bearbeiten, Tippen oder Speichern.
+let versionWartet="";
+function beschaeftigt(){ const a=document.activeElement; return !!(S.cook || S.edit || apiOffen || S.timers.length || document.querySelector(".sheet,.gezogen") || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))); }
+function versionHolen(n=0){
+  if(!versionWartet) return;
+  if(beschaeftigt()){ if(n<20) setTimeout(()=>versionHolen(n+1), 500); return; }
+  try { sessionStorage.setItem("rb_version", versionWartet); sessionStorage.setItem("rb_neu","1"); } catch(e){ return; } // ohne Merker könnte es endlos neu laden
+  location.reload();
+}
+async function neueVersion(){
+  try {
+    const res=await fetch(location.pathname+location.search, { cache:"no-cache" }); if(!res.ok) return; // erneuert zugleich den Browser-Speicher
+    const m=res.headers.get("Last-Modified"); await res.text(); if(!m) return;
+    if(Date.parse(m)-new Date(document.lastModified).getTime()<1500 || sessionStorage.getItem("rb_version")===m) return;
+    versionWartet=m; versionHolen();
+  } catch(e){}
+}
+document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="visible") neueVersion(); });
+window.addEventListener("hashchange", ()=>{ if(versionWartet) versionHolen(20); });
+
 // ---------- Start ----------
 render();
 if(S.key) laden(S.rezepte.length>0);
+neueVersion();
+try { if(sessionStorage.getItem("rb_neu")){ sessionStorage.removeItem("rb_neu"); toast("App aktualisiert."); } } catch(e){}
 </script>
 </body>
 </html>

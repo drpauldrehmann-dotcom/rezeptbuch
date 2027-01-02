@@ -40,6 +40,9 @@ Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bil
 - Die App zeigt Zeiten mit ca. 15 % Puffer, auf 5 Min. aufgerundet (`zeitText`). In Airtable steht immer die Zeit **ohne** Puffer.
 - Kalorien und Makros stehen nicht in Airtable, sondern werden in der App aus `zutaten` und `portionen` geschätzt (`naehrwerte`, Tabelle `NW`). Unbekannte Zutaten dort ergänzen; der erste Treffer zählt.
 
+## Neue Versionen
+- Die App vergleicht beim Öffnen, Zurückkehren und über ↻ das Datum der `index.html` auf dem Server (`neueVersion`) und lädt sich selbst neu, aber nie beim Kochen, Bearbeiten, Tippen oder Speichern (`beschaeftigt`).
+
 ## Arbeiten am Code
 - Vor jeder Änderung `git pull` – Paul und Svenja (bzw. ihre Claudes) arbeiten beide am Repo.
 - Kleine, gezielte Änderungen; bestehende Funktionen (Kategorien-Kacheln, Filter, Kochmodus, Wochenplan, Entdecken, Einkaufskorb, Fotos, Bearbeiten, Hell/Dunkel) nicht versehentlich entfernen.
