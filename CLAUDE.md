@@ -24,7 +24,7 @@ Familien-Rezeptbuch von Paul und Svenja. Läuft als PWA auf dem iPhone (Home-Bil
 
 ## Wochenplan
 - `geplant` ist ein Wochentag (`TAGE`, Montag bis Sonntag) ohne Datum. „Mealprep Montag“ gibt es nicht mehr, alte Einträge zählen als Montag (`planAngleichen`).
-- Startseite: Wischkarten (`wochenKarten`) von vor drei Tagen bis in drei Tagen, beim Öffnen steht heute in der Mitte. Tage ohne Plan zeigen einen Vorschlag (`tagesVorschlag`): nur Hauptmahlzeiten (`istHauptmahlzeit`), fest je Datum, nichts davon wird gespeichert. Die heutige geplante Karte hat den Knopf „Gekocht“; danach zeigt heute das gekochte Rezept statt eines Vorschlags.
+- Startseite: Wischkarten (`wochenKarten`) von gestern bis in fünf Tagen (jeder Wochentag genau einmal), beim Öffnen steht heute in der Mitte. Gestern zeigt das Gekochte, sonst das Geplante als „Noch nicht gekocht“, jeweils mit „Für heute einplanen“ (`aufHeute`), nie einen Vorschlag. Tage ohne Plan zeigen einen Vorschlag (`tagesVorschlag`): nur Hauptmahlzeiten (`istHauptmahlzeit`), fest je Datum, nichts davon wird gespeichert. Die heutige geplante Karte hat den Knopf „Gekocht“; danach zeigt heute das gekochte Rezept statt eines Vorschlags.
 - Planseite: Heute steht oben, dann die nächsten sechs Tage. Rezept 400 ms gedrückt halten und auf einen anderen Tag ziehen (speichert nur `Geplant`), Mülleimer nimmt es aus dem Plan. „Gekocht“ (nur am heutigen Tag) setzt `Zuletzt gekocht` und nimmt es aus dem Plan. Portionen stehen dort bewusst nicht, nur im Rezept.
 
 ## Entdecken (ersetzt seit 01.01.2027 den Kühlschrank)

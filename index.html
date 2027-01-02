@@ -627,12 +627,19 @@ function andererVorschlag(datum, id){
   const k=Object.keys(S.vorNein); if(k.length>14) k.slice(0,k.length-14).forEach(x=>delete S.vorNein[x]);
   store.set("vorNein", S.vorNein); render();
 }
+function gestern(){ const d=new Date(); d.setDate(d.getDate()-1); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+function aufHeute(id){ const r=byId(id); S.wocheK=tagHeute()+id; speichern([{id, fields:{"Geplant":tagHeute(), "Geplante Portionen":r.geplantPortionen||r.portionen||2}}]); toast(r.name+": für heute eingeplant."); }
 function wochenKarten(){
   const h=TAGE.indexOf(tagHeute()), weg=new Set();
   const karte=(r,d,tag,wann,vor,fertig)=>{ const f=r.fotos&&r.fotos[0];
-    return `<div class="next ${vor?"leer":""}" data-tag="${d}" data-k="${tag}${vor?"":r.id}"><button class="ganz" aria-label="${esc(r.name)} ansehen" onclick="go('#/rezept/${r.id}')"></button><div class="wann">${wann}</div><div class="was">${esc(r.name)}</div><div class="art">${vor?"Vorschlag":fertig?"Gekocht":"Geplant"}</div><div class="rund ${f?"foto":""}" ${f?`style="background-image:url('${esc(f.url)}')"`:""}>${f?"":sym(KAT_SYM[r.kategorie],76)}</div>${vor? `<div class="wahl"><button class="an" onclick="planen('${r.id}','${tag}')">Einplanen</button><button onclick="andererVorschlag('${vor}','${r.id}')">Anderer Vorschlag</button></div>` : d===0&&!fertig? `<div class="wahl"><button class="an" onclick="go('#/rezept/${r.id}')">Zum Rezept</button><button title="Als gekocht markieren und aus dem Plan nehmen" onclick="gekocht('${r.id}')">${sym("haken",16)} Gekocht</button></div>` : `<span class="los">Zum Rezept ${sym("pfeil",18)}</span>`}</div>`; };
-  return `<div class="woche" id="woche" onscroll="wocheMerken()">${[-3,-2,-1,0,1,2,3].map(d=>{
+    return `<div class="next ${vor?"leer":""}" data-tag="${d}" data-k="${tag}${vor?"":r.id}"><button class="ganz" aria-label="${esc(r.name)} ansehen" onclick="go('#/rezept/${r.id}')"></button><div class="wann">${wann}</div><div class="was">${esc(r.name)}</div><div class="art">${vor?"Vorschlag":fertig?"Gekocht":d<0?"Noch nicht gekocht":"Geplant"}</div><div class="rund ${f?"foto":""}" ${f?`style="background-image:url('${esc(f.url)}')"`:""}>${f?"":sym(KAT_SYM[r.kategorie],76)}</div>${vor? `<div class="wahl"><button class="an" onclick="planen('${r.id}','${tag}')">Einplanen</button><button onclick="andererVorschlag('${vor}','${r.id}')">Anderer Vorschlag</button></div>` : d<0&&r.geplant!==tagHeute()? `<div class="wahl"><button class="an" onclick="aufHeute('${r.id}')">Für heute einplanen</button></div>` : d===0&&!fertig? `<div class="wahl"><button class="an" onclick="go('#/rezept/${r.id}')">Zum Rezept</button><button title="Als gekocht markieren und aus dem Plan nehmen" onclick="gekocht('${r.id}')">${sym("haken",16)} Gekocht</button></div>` : `<span class="los">Zum Rezept ${sym("pfeil",18)}</span>`}</div>`; };
+  return `<div class="woche" id="woche" onscroll="wocheMerken()">${[-1,0,1,2,3,4,5].map(d=>{
     const tag=TAGE[(h+d+7)%7], wann=(d===0?"Heute, ":d===1?"Morgen, ":d===-1?"Gestern, ":"")+tag;
+    if(d<0){ // gestern: was gekocht wurde, dann was geplant war und noch offen ist – nie ein Vorschlag
+      const war=r=>(r.zuletzt||"").slice(0,10)===gestern(), g=[...S.rezepte.filter(war), ...S.rezepte.filter(r=>r.geplant===tag && !war(r))];
+      if(g.length) return g.map((r,i)=>karte(r,d,tag,wann+(g.length>1?` (${i+1} von ${g.length})`:""),null,war(r))).join("");
+      return `<div class="next leer" data-tag="${d}" data-k="${tag}"><div class="wann">${wann}</div><div class="was">Nichts eingetragen</div><div class="rund">${sym("kalender",70)}</div></div>`;
+    }
     const l=S.rezepte.filter(r=>r.geplant===tag);
     if(l.length) return l.map((r,i)=>karte(r,d,tag,wann+(l.length>1?` (${i+1} von ${l.length})`:""),false)).join("");
     const gek=d===0 && S.rezepte.find(r=>(r.zuletzt||"").slice(0,10)===heute()); if(gek) return karte(gek,d,tag,wann,false,true);
